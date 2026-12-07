@@ -24,7 +24,7 @@ header{
   display:flex; align-items:center; gap:16px; flex-wrap:wrap;
   padding:12px 20px; background:#fff; border-bottom:3px solid var(--noir);
 }
-.logo{display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px; white-space:nowrap}
+.logo{display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px; white-space:nowrap; border:none; background:none; color:inherit; font-family:inherit; cursor:pointer; padding:0}
 .logo .pastille{
   width:30px; height:30px; border-radius:9px; background:var(--jaune);
   border:3px solid var(--noir); display:grid; place-items:center; font-size:16px;
@@ -108,7 +108,7 @@ table.salles .sup{border-color:#d62828; color:#d62828}
 </head>
 <body>
 <header>
-  <div class="logo"><span class="pastille">📅</span> Planning Événements</div>
+  <button class="logo" id="logo" title="Revenir à l'import d'un fichier"><span class="pastille">📅</span> Planning Événements</button>
   <div class="outils" id="controles">
     <label class="champ">Centre
       <select id="centre"><option value="">Automatique (détecté)</option></select>
@@ -298,6 +298,7 @@ function lire(file){
 const depot = $('#depot'), input = $('#fichier');
 depot.addEventListener('click', () => input.click());
 $('#rejouer').addEventListener('click', () => input.click());
+$('#logo').addEventListener('click', () => { $('#planning').style.display='none'; $('#accueil').style.display=''; erreur(''); });
 input.addEventListener('change', e => lire(e.target.files[0]));
 $('#centre').addEventListener('change', () => dernier && generer());
 $('#date').addEventListener('change', () => dernier && generer());
