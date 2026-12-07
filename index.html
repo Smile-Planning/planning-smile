@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning Événements — Smile World</title>
+<meta name="description" content="Transforme l'export des réservations GoKarts en planning imprimable de la journée. Tout reste dans votre navigateur.">
+<style>
+:root{
+  --jaune:#ffc31e; --noir:#18182d; --fond:#efeef3; --trait:#d9d7e0;
+  --doux:#6a6a80; --vert:#2f7d4a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Poppins","Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;
+  background:var(--fond); color:var(--noir); display:flex; flex-direction:column; min-height:100%;
+}
+button{font-family:inherit}
+a{color:inherit}
+
+/* En-tête */
+header{
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  padding:12px 20px; background:#fff; border-bottom:3px solid var(--noir);
+}
+.logo{display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px; white-space:nowrap}
+.logo .pastille{
+  width:30px; height:30px; border-radius:9px; background:var(--jaune);
+  border:3px solid var(--noir); display:grid; place-items:center; font-size:16px;
+}
+header .outils{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-left:auto}
+.champ{display:flex; align-items:center; gap:7px; font-size:13px; font-weight:600; color:var(--doux)}
+select, .bouton{
+  font-size:14px; font-weight:700; color:var(--noir);
+  border:3px solid var(--noir); border-radius:999px; background:#fff;
+  padding:7px 14px; cursor:pointer;
+}
+.bouton.primaire{background:var(--jaune)}
+.bouton:disabled{opacity:.4; cursor:default}
+select{padding:7px 12px}
+.badge{font-size:12px; font-weight:700; color:var(--vert)}
+
+/* Zone centrale */
+main{flex:1; position:relative; display:flex; flex-direction:column}
+#accueil{
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:40px 20px; gap:18px;
+}
+#accueil h1{font-size:30px; margin:0; max-width:680px}
+#accueil p{margin:0; max-width:620px; color:var(--doux); font-size:16px; line-height:1.5}
+#depot{
+  width:min(620px,92vw); margin-top:8px; padding:40px 24px; background:#fff;
+  border:3px dashed var(--noir); border-radius:22px; cursor:pointer;
+  transition:background .15s, transform .15s;
+}
+#depot.survol{background:#fff8e2; transform:scale(1.01)}
+#depot strong{font-size:18px}
+#depot span{display:block; margin-top:6px; color:var(--doux); font-size:14px}
+.rassure{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; color:var(--doux); font-size:13px; margin-top:6px}
+.rassure b{color:var(--noir)}
+
+iframe#planning{flex:1; width:100%; border:0; background:#fff; display:none}
+
+#chargement{
+  position:absolute; inset:0; display:none; place-items:center; background:rgba(239,238,243,.85);
+  z-index:5; flex-direction:column; gap:14px; color:var(--doux); font-weight:600;
+}
+#chargement.visible{display:grid}
+.roue{
+  width:46px; height:46px; border:5px solid var(--trait); border-top-color:var(--jaune);
+  border-radius:50%; animation:tour .8s linear infinite;
+}
+@keyframes tour{to{transform:rotate(360deg)}}
+
+#erreur{
+  display:none; margin:14px auto; max-width:640px; padding:12px 16px;
+  background:#fde8e8; border:3px solid #d62828; border-radius:14px; color:#7a1515; font-weight:600;
+}
+#erreur.visible{display:block}
+
+footer{padding:10px 20px; font-size:12px; color:var(--doux); text-align:center; border-top:1px solid var(--trait)}
+.cache{display:none !important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="pastille">📅</span> Planning Événements</div>
+  <div class="outils" id="controles">
+    <label class="champ">Centre
+      <select id="centre"><option value="">Automatique (détecté)</option></select>
+    </label>
+    <label class="champ cache" id="champ-date">Journée
+      <select id="date"></select>
+    </label>
+    <button class="bouton" id="rejouer" disabled>Charger un autre fichier</button>
+    <span class="badge" id="version"></span>
+  </div>
+</header>
+
+<main>
+  <section id="accueil">
+    <h1>Le planning de la journée, à partir de l'export GoKarts</h1>
+    <p>Glissez le rapport <b>Réservations</b> ou <b>Anniversaires</b> (PDF, Excel ou CSV).
+       Le planning imprimable se construit tout de suite, avec le tableau et le calendrier des salles.</p>
+    <div id="depot">
+      <strong>Déposez votre fichier ici</strong>
+      <span>ou cliquez pour le choisir — PDF, Excel (.xlsx) ou CSV</span>
+    </div>
+    <div class="rassure">
+      <span>🔒 <b>Tout reste dans votre navigateur</b> : aucun fichier n'est envoyé sur Internet.</span>
+    </div>
+    <div id="erreur"></div>
+  </section>
+  <iframe id="planning" title="Planning de la journée"></iframe>
+  <div id="chargement"><div class="roue"></div><span id="chargement-txt">Préparation…</span></div>
+</main>
+
+<footer>
+  Planning Événements · tout le calcul se fait sur votre ordinateur, dans le navigateur.
+</footer>
+
+<input type="file" id="fichier" accept=".pdf,.csv,.xlsx,.tsv,.txt" class="cache">
+<script src="wasm_exec.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let pret = false, dernier = null; // dernier = {nom, octets}
+
+function montrer(el, oui){ el.classList.toggle('visible', oui); }
+function charge(oui, txt){ $('#chargement-txt').textContent = txt || 'Préparation…'; $('#chargement').classList.toggle('visible', oui); }
+function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!msg); }
+
+// Récupère le binaire WebAssembly : version compressée (gzip, plus légère) si
+// disponible, décompressée dans le navigateur, sinon le .wasm complet.
+async function octetsWasm(){
+  try{
+    const resp = await fetch('planning.wasm.gz', {cache:'force-cache'});
+    if(resp.ok && typeof DecompressionStream !== 'undefined'){
+      const flux = resp.body.pipeThrough(new DecompressionStream('gzip'));
+      return await new Response(flux).arrayBuffer();
+    }
+  }catch(e){ /* on retombe sur le .wasm non compressé */ }
+  return await (await fetch('planning.wasm')).arrayBuffer();
+}
+
+// ── Démarrage du module WebAssembly ──
+async function demarrer(){
+  charge(true, 'Chargement de l\'application…');
+  try{
+    const buf = await octetsWasm();
+    const go = new Go();
+    const res = await WebAssembly.instantiate(buf, go.importObject);
+    go.run(res.instance); // ne se termine pas (select{}), installe les fonctions
+    pret = typeof planningGenerer === 'function';
+    if(!pret) throw new Error('module non initialisé');
+    remplirCentres();
+    $('#version').textContent = (typeof planningVersion!=='undefined') ? 'v'+planningVersion : '';
+  }catch(e){
+    erreur('Impossible de charger l\'application : ' + e.message);
+  }
+  charge(false);
+}
+
+function remplirCentres(){
+  try{
+    const r = planningCentres();
+    if(r && r.centres){
+      const sel = $('#centre');
+      for(const c of r.centres){
+        const o = document.createElement('option');
+        o.value = c.id;
+        o.textContent = c.nom + (c.salles ? ' · ' + c.salles + ' salle' + (c.salles>1?'s':'') : ' (sans salle)');
+        sel.append(o);
+      }
+    }
+  }catch(e){ /* liste facultative */ }
+}
+
+// ── Génération du planning ──
+function generer(){
+  if(!pret || !dernier) return;
+  erreur('');
+  charge(true, 'Construction du planning…');
+  // setTimeout pour laisser le spinner s'afficher avant le calcul synchrone
+  setTimeout(() => {
+    try{
+      const r = planningGenerer(dernier.nom, dernier.octets, $('#centre').value, $('#date').value || '');
+      if(r.erreur){ erreur(r.erreur); charge(false); return; }
+      // Centre détecté : refléter dans le menu si l'opérateur n'a rien choisi.
+      if(!$('#centre').value && r.centre) $('#centre').value = r.centre;
+      remplirDates(r.dates, r.date);
+      const f = $('#planning');
+      f.srcdoc = r.html;
+      f.style.display = 'block';
+      $('#accueil').style.display = 'none';
+      $('#rejouer').disabled = false;
+    }catch(e){
+      erreur('Erreur pendant la lecture du fichier : ' + e.message);
+    }
+    charge(false);
+  }, 30);
+}
+
+function remplirDates(dates, choisie){
+  const champ = $('#champ-date'), sel = $('#date');
+  if(!dates || dates.length <= 1){ champ.classList.add('cache'); sel.innerHTML=''; return; }
+  sel.innerHTML = '';
+  for(const d of dates){
+    const o = document.createElement('option');
+    o.value = d; o.textContent = d; if(d===choisie) o.selected = true;
+    sel.append(o);
+  }
+  champ.classList.remove('cache');
+}
+
+// ── Lecture d'un fichier choisi ──
+function lire(file){
+  if(!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    dernier = { nom: file.name, octets: new Uint8Array(rd.result) };
+    $('#date').value = ''; // nouvelle journée : laisser choisir la date la plus présente
+    generer();
+  };
+  rd.readAsArrayBuffer(file);
+}
+
+// ── Branchements ──
+const depot = $('#depot'), input = $('#fichier');
+depot.addEventListener('click', () => input.click());
+$('#rejouer').addEventListener('click', () => input.click());
+input.addEventListener('change', e => lire(e.target.files[0]));
+$('#centre').addEventListener('change', () => dernier && generer());
+$('#date').addEventListener('change', () => dernier && generer());
+
+['dragenter','dragover'].forEach(ev => depot.addEventListener(ev, e => { e.preventDefault(); depot.classList.add('survol'); }));
+['dragleave','drop'].forEach(ev => depot.addEventListener(ev, e => { e.preventDefault(); depot.classList.remove('survol'); }));
+depot.addEventListener('drop', e => lire(e.dataTransfer.files[0]));
+// Dépôt possible n'importe où sur la page une fois un planning affiché
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); if(e.target.closest('#depot')) return; lire(e.dataTransfer.files[0]); });
+
+demarrer();
+</script>
+</body>
+</html>
