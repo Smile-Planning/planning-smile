@@ -81,6 +81,29 @@ iframe#planning{flex:1; width:100%; border:0; background:#fff; display:none}
 
 footer{padding:10px 20px; font-size:12px; color:var(--doux); text-align:center; border-top:1px solid var(--trait)}
 .cache{display:none !important}
+
+/* Éditeur « Centres et salles » */
+#voile{position:fixed; inset:0; background:rgba(24,24,45,.45); display:none; z-index:20; align-items:flex-start; justify-content:center; overflow:auto; padding:30px 16px}
+#voile.ouvert{display:flex}
+#editeur{background:#fff; border:3px solid var(--noir); border-radius:22px; width:min(760px,96vw); box-shadow:8px 8px 0 rgba(24,24,45,.25)}
+.ed-tete{display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:3px solid var(--noir); flex-wrap:wrap}
+.ed-tete h2{margin:0; font-size:20px}
+.ed-tete .fermer{margin-left:auto; border:none; background:none; font-size:24px; cursor:pointer; line-height:1; color:var(--noir)}
+.ed-corps{padding:18px 20px}
+.ed-ligne-centre{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+.ed-ligne-centre .note{flex-basis:100%; color:var(--doux); font-size:13px; margin:2px 0 0}
+table.salles{width:100%; border-collapse:collapse; margin-top:4px}
+table.salles th{font-size:11px; text-transform:uppercase; letter-spacing:.03em; color:var(--doux); text-align:left; padding:4px 6px}
+table.salles td{padding:4px 6px; border-top:1px solid var(--trait); vertical-align:middle}
+table.salles input[type=text]{width:100%; border:2px solid var(--trait); border-radius:8px; padding:6px 8px; font:inherit}
+table.salles input[type=number]{width:62px; border:2px solid var(--trait); border-radius:8px; padding:6px 6px; font:inherit}
+table.salles input[type=color]{width:34px; height:30px; border:2px solid var(--trait); border-radius:8px; padding:0; background:none; cursor:pointer}
+table.salles .mini{border:2px solid var(--noir); background:#fff; border-radius:8px; width:30px; height:30px; cursor:pointer; font-size:14px; line-height:1}
+table.salles .mini:disabled{opacity:.3; cursor:default}
+table.salles .sup{border-color:#d62828; color:#d62828}
+.ed-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; align-items:center}
+.ed-actions .reset{margin-right:auto; border:none; background:none; color:var(--doux); text-decoration:underline; cursor:pointer; font:inherit}
+.vide-salles{color:var(--doux); font-size:14px; padding:10px 0}
 </style>
 </head>
 <body>
@@ -93,6 +116,7 @@ footer{padding:10px 20px; font-size:12px; color:var(--doux); text-align:center; 
     <label class="champ cache" id="champ-date">Journée
       <select id="date"></select>
     </label>
+    <button class="bouton" id="btn-salles" title="Modifier les salles de chaque centre">⚙ Salles</button>
     <button class="bouton" id="rejouer" disabled>Charger un autre fichier</button>
     <span class="badge" id="version"></span>
   </div>
@@ -120,11 +144,57 @@ footer{padding:10px 20px; font-size:12px; color:var(--doux); text-align:center; 
   Planning Événements · tout le calcul se fait sur votre ordinateur, dans le navigateur.
 </footer>
 
+<!-- Éditeur « Centres et salles » -->
+<div id="voile">
+  <div id="editeur">
+    <div class="ed-tete">
+      <h2>Centres et salles</h2>
+      <button class="fermer" id="ed-fermer" title="Fermer" aria-label="Fermer">×</button>
+    </div>
+    <div class="ed-corps">
+      <div class="ed-ligne-centre">
+        <label class="champ">Centre
+          <select id="ed-centre"></select>
+        </label>
+        <p class="note" id="ed-note"></p>
+      </div>
+      <table class="salles">
+        <thead><tr><th>Salle</th><th>Capacité</th><th>Karaoké</th><th>Couleur</th><th></th></tr></thead>
+        <tbody id="ed-salles"></tbody>
+      </table>
+      <div id="ed-vide" class="vide-salles cache">Aucune salle. Ajoutez-en une ci-dessous.</div>
+      <div class="ed-actions">
+        <button class="reset" id="ed-reset">Réinitialiser ce centre</button>
+        <button class="bouton" id="ed-ajouter">+ Ajouter une salle</button>
+        <button class="bouton" id="ed-annuler">Annuler</button>
+        <button class="bouton primaire" id="ed-enregistrer">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="fichier" accept=".pdf,.csv,.xlsx,.tsv,.txt" class="cache">
 <script src="wasm_exec.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 let pret = false, dernier = null; // dernier = {nom, octets}
+let CONFIG = { centres: [], categories: [] }; // salles éditées dans le navigateur
+const CLE_CONFIG = 'pe_config_v1';
+
+// Config : salles personnalisées (localStorage) sinon celles livrées (WASM).
+function chargerConfig(){
+  let perso = null;
+  try{ perso = JSON.parse(localStorage.getItem(CLE_CONFIG) || 'null'); }catch(e){}
+  try{
+    const d = planningConfig();
+    CONFIG.categories = d.categories || [];
+    CONFIG.centres = (perso && perso.length) ? perso : (d.centres || []);
+  }catch(e){ CONFIG.centres = perso || []; }
+}
+function sauverConfig(){
+  try{ localStorage.setItem(CLE_CONFIG, JSON.stringify(CONFIG.centres)); }catch(e){}
+}
+const centresJSON = () => JSON.stringify(CONFIG.centres || []);
 
 function montrer(el, oui){ el.classList.toggle('visible', oui); }
 function charge(oui, txt){ $('#chargement-txt').textContent = txt || 'Préparation…'; $('#chargement').classList.toggle('visible', oui); }
@@ -153,6 +223,7 @@ async function demarrer(){
     go.run(res.instance); // ne se termine pas (select{}), installe les fonctions
     pret = typeof planningGenerer === 'function';
     if(!pret) throw new Error('module non initialisé');
+    chargerConfig();
     remplirCentres();
     $('#version').textContent = (typeof planningVersion!=='undefined') ? 'v'+planningVersion : '';
   }catch(e){
@@ -162,18 +233,16 @@ async function demarrer(){
 }
 
 function remplirCentres(){
-  try{
-    const r = planningCentres();
-    if(r && r.centres){
-      const sel = $('#centre');
-      for(const c of r.centres){
-        const o = document.createElement('option');
-        o.value = c.id;
-        o.textContent = c.nom + (c.salles ? ' · ' + c.salles + ' salle' + (c.salles>1?'s':'') : ' (sans salle)');
-        sel.append(o);
-      }
-    }
-  }catch(e){ /* liste facultative */ }
+  const sel = $('#centre'), choisi = sel.value;
+  sel.innerHTML = '<option value="">Automatique (détecté)</option>';
+  for(const c of CONFIG.centres){
+    const n = (c.salles || []).length;
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.nom + (n ? ' · ' + n + ' salle' + (n>1?'s':'') : ' (sans salle)');
+    sel.append(o);
+  }
+  sel.value = choisi;
 }
 
 // ── Génération du planning ──
@@ -184,7 +253,7 @@ function generer(){
   // setTimeout pour laisser le spinner s'afficher avant le calcul synchrone
   setTimeout(() => {
     try{
-      const r = planningGenerer(dernier.nom, dernier.octets, $('#centre').value, $('#date').value || '');
+      const r = planningGenerer(dernier.nom, dernier.octets, $('#centre').value, $('#date').value || '', centresJSON());
       if(r.erreur){ erreur(r.erreur); charge(false); return; }
       // Centre détecté : refléter dans le menu si l'opérateur n'a rien choisi.
       if(!$('#centre').value && r.centre) $('#centre').value = r.centre;
@@ -239,6 +308,86 @@ depot.addEventListener('drop', e => lire(e.dataTransfer.files[0]));
 // Dépôt possible n'importe où sur la page une fois un planning affiché
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => { e.preventDefault(); if(e.target.closest('#depot')) return; lire(e.dataTransfer.files[0]); });
+
+// ── Éditeur « Centres et salles » ──
+const PALETTE = ['#0070c0','#ff99cc','#ffc000','#ff5050','#2f7d4a','#9b5de5','#e8590c','#1098ad'];
+let BROUILLON = []; // copie de travail des centres pendant l'édition
+
+function ouvrirEditeur(){
+  if(!CONFIG.centres.length) chargerConfig();
+  BROUILLON = JSON.parse(JSON.stringify(CONFIG.centres));
+  const sel = $('#ed-centre');
+  sel.innerHTML = '';
+  for(const c of BROUILLON){
+    const o = document.createElement('option'); o.value = c.id; o.textContent = c.nom; sel.append(o);
+  }
+  sel.value = $('#centre').value || (BROUILLON[0] && BROUILLON[0].id) || '';
+  rendreSalles();
+  $('#voile').classList.add('ouvert');
+}
+function fermerEditeur(){ $('#voile').classList.remove('ouvert'); }
+function centreEdite(){ return BROUILLON.find(c => c.id === $('#ed-centre').value); }
+
+function rendreSalles(){
+  const c = centreEdite();
+  $('#ed-note').textContent = c && c.note ? c.note : '';
+  const tb = $('#ed-salles'); tb.innerHTML = '';
+  const salles = (c && c.salles) || [];
+  $('#ed-vide').classList.toggle('cache', salles.length > 0);
+  salles.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><input type="text" value="'+(s.nom||'').replace(/"/g,'&quot;')+'" data-c="nom"></td>'+
+      '<td><input type="number" min="0" max="500" value="'+(s.capacite||0)+'" data-c="capacite"></td>'+
+      '<td style="text-align:center"><input type="checkbox" '+(s.karaoke?'checked':'')+' data-c="karaoke"></td>'+
+      '<td><input type="color" value="'+(s.couleur||'#9fb3c8')+'" data-c="couleur"></td>'+
+      '<td style="white-space:nowrap">'+
+        '<button class="mini" data-a="monter" '+(i===0?'disabled':'')+' title="Monter">↑</button> '+
+        '<button class="mini" data-a="descendre" '+(i===salles.length-1?'disabled':'')+' title="Descendre">↓</button> '+
+        '<button class="mini sup" data-a="supprimer" title="Supprimer">✕</button>'+
+      '</td>';
+    tr.querySelectorAll('[data-c]').forEach(inp => inp.addEventListener('input', () => {
+      const ch = inp.dataset.c;
+      s[ch] = ch==='karaoke' ? inp.checked : (ch==='capacite' ? (parseInt(inp.value,10)||0) : inp.value);
+    }));
+    tr.querySelector('[data-a=monter]').addEventListener('click', () => { if(i>0){ salles.splice(i-1,0,salles.splice(i,1)[0]); rendreSalles(); } });
+    tr.querySelector('[data-a=descendre]').addEventListener('click', () => { if(i<salles.length-1){ salles.splice(i+1,0,salles.splice(i,1)[0]); rendreSalles(); } });
+    tr.querySelector('[data-a=supprimer]').addEventListener('click', () => { salles.splice(i,1); rendreSalles(); });
+    tb.append(tr);
+  });
+}
+
+function ajouterSalle(){
+  const c = centreEdite(); if(!c) return;
+  if(!c.salles) c.salles = [];
+  c.salles.push({ nom:'Salle '+(c.salles.length+1), couleur:PALETTE[c.salles.length % PALETTE.length], capacite:0, karaoke:true });
+  rendreSalles();
+}
+function reinitCentre(){
+  const c = centreEdite(); if(!c) return;
+  if(!confirm('Remettre les salles de « '+c.nom+' » telles qu\'elles sont livrées ?')) return;
+  try{
+    const d = planningConfig().centres.find(x => x.id === c.id);
+    if(d){ c.salles = JSON.parse(JSON.stringify(d.salles || [])); c.note = d.note || c.note; }
+  }catch(e){}
+  rendreSalles();
+}
+function enregistrerEditeur(){
+  CONFIG.centres = BROUILLON;
+  sauverConfig();
+  remplirCentres();
+  fermerEditeur();
+  if(dernier) generer(); // recalculer le planning avec les nouvelles salles
+}
+
+$('#btn-salles').addEventListener('click', ouvrirEditeur);
+$('#ed-fermer').addEventListener('click', fermerEditeur);
+$('#ed-annuler').addEventListener('click', fermerEditeur);
+$('#ed-centre').addEventListener('change', rendreSalles);
+$('#ed-ajouter').addEventListener('click', ajouterSalle);
+$('#ed-reset').addEventListener('click', reinitCentre);
+$('#ed-enregistrer').addEventListener('click', enregistrerEditeur);
+$('#voile').addEventListener('click', e => { if(e.target.id==='voile') fermerEditeur(); });
 
 demarrer();
 </script>
