@@ -22,7 +22,7 @@
     <label for="mdp">Mot de passe</label>
     <div class="champ-mdp">
       <input type="password" id="mdp" required autocomplete="current-password" placeholder="••••••••">
-      <button type="button" class="oeil" data-cible="mdp" aria-label="Afficher le mot de passe">👁️</button>
+      <button type="button" class="oeil" data-cible="mdp" aria-label="Afficher le mot de passe"></button>
     </div>
 
     <button class="bouton primaire plein" id="btn" type="submit">Se connecter</button>
@@ -40,15 +40,7 @@
 const $ = (s) => document.querySelector(s);
 function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
 
-// Œil afficher / masquer
-document.querySelectorAll('.oeil').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const champ = document.getElementById(btn.dataset.cible);
-    const visible = champ.type === 'text';
-    champ.type = visible ? 'password' : 'text';
-    btn.textContent = visible ? '👁️' : '🙈';
-  });
-});
+activerOeils();
 
 // Déjà connecté ? on redirige directement.
 (async () => {

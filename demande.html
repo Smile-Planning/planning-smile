@@ -25,7 +25,7 @@
     <label for="mdp">Mot de passe (min. 6 caractères)</label>
     <div class="champ-mdp">
       <input type="password" id="mdp" required minlength="6" autocomplete="new-password" placeholder="••••••••">
-      <button type="button" class="oeil" data-cible="mdp" aria-label="Afficher le mot de passe">👁️</button>
+      <button type="button" class="oeil" data-cible="mdp" aria-label="Afficher le mot de passe"></button>
     </div>
     <div class="force"><div id="force-barre"></div></div>
     <div class="force-txt" id="force-txt"></div>
@@ -33,7 +33,7 @@
     <label for="mdp2">Confirmer le mot de passe</label>
     <div class="champ-mdp">
       <input type="password" id="mdp2" required autocomplete="new-password" placeholder="••••••••">
-      <button type="button" class="oeil" data-cible="mdp2" aria-label="Afficher le mot de passe">👁️</button>
+      <button type="button" class="oeil" data-cible="mdp2" aria-label="Afficher le mot de passe"></button>
     </div>
     <div class="force-txt" id="match-txt"></div>
 
@@ -62,16 +62,7 @@ $('#centres').addEventListener('change', (e) => {
   e.target.closest('.centre-case').classList.toggle('coche', e.target.checked);
 });
 
-// Œil afficher / masquer (sur les deux champs mot de passe)
-document.querySelectorAll('.oeil').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const champ = document.getElementById(btn.dataset.cible);
-    const visible = champ.type === 'text';
-    champ.type = visible ? 'password' : 'text';
-    btn.textContent = visible ? '👁️' : '🙈';
-    btn.setAttribute('aria-label', visible ? 'Afficher le mot de passe' : 'Masquer le mot de passe');
-  });
-});
+activerOeils();
 
 // Robustesse du mot de passe (0 à 4)
 function force(mdp) {

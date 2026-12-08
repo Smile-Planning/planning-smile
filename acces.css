@@ -49,15 +49,16 @@ input:focus, select:focus { outline: none; border-color: var(--noir); }
 .bouton:disabled { opacity: .5; cursor: default; }
 .bouton.petit { font-size: 13px; padding: 6px 12px; border-width: 2px; }
 
-/* Champ mot de passe avec œil afficher/masquer */
+/* Champ mot de passe avec œil afficher/masquer (icône à l'intérieur du champ) */
 .champ-mdp { position: relative; }
-.champ-mdp input { padding-right: 46px; }
+.champ-mdp input { padding-right: 42px; }
 .oeil {
-  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  background: none; border: none; cursor: pointer; font-size: 18px; line-height: 1;
-  padding: 6px; color: var(--doux); border-radius: 8px;
+  position: absolute; right: 4px; top: 0; height: 100%; width: 38px;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; padding: 0; cursor: pointer; color: var(--doux);
 }
-.oeil:hover { background: var(--fond); }
+.oeil:hover { color: var(--noir); }
+.oeil svg { display: block; width: 20px; height: 20px; }
 
 /* Jauge de robustesse du mot de passe */
 .force { height: 7px; border-radius: 999px; background: var(--trait); margin-top: 8px; overflow: hidden; }
