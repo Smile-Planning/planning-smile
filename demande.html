@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demander un accès — Planning Événements</title>
+<link rel="stylesheet" href="acces.css">
+</head>
+<body>
+<div class="barre">
+  <span class="logo"><span class="pastille">📅</span> Planning Événements</span>
+</div>
+
+<div class="centre-page">
+  <form class="carte" id="form" style="max-width:520px">
+    <h1>Demander un accès</h1>
+    <p class="sous">Votre demande sera examinée par un administrateur Smile World.</p>
+
+    <label for="nom">Nom et prénom</label>
+    <input type="text" id="nom" required placeholder="Marie Dupont">
+
+    <label for="email">Adresse email</label>
+    <input type="email" id="email" required autocomplete="email" placeholder="prenom@smile-world.fr">
+
+    <label for="mdp">Mot de passe (à choisir, min. 6 caractères)</label>
+    <input type="password" id="mdp" required minlength="6" autocomplete="new-password" placeholder="••••••••">
+
+    <label>Centres souhaités</label>
+    <div class="centres-grille" id="centres"></div>
+
+    <button class="bouton primaire plein" id="btn" type="submit">Envoyer ma demande</button>
+    <div id="msg"></div>
+
+    <div class="liens">Déjà un accès ? <a href="connexion.html">Se connecter</a></div>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="acces.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
+
+// Construire les cases à cocher des centres (on masque les centres « bientôt »).
+const dispo = CENTRES.filter((c) => !/bientôt/i.test(c.nom));
+$('#centres').innerHTML = dispo.map((c) =>
+  `<label class="centre-case"><input type="checkbox" value="${c.id}">${c.nom}</label>`
+).join('');
+$('#centres').addEventListener('change', (e) => {
+  e.target.closest('.centre-case').classList.toggle('coche', e.target.checked);
+});
+
+$('#form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const centres = [...document.querySelectorAll('#centres input:checked')].map((i) => i.value);
+  if (centres.length === 0) { message('Sélectionnez au moins un centre.', 'erreur'); return; }
+  $('#btn').disabled = true; message('', '');
+
+  const { error } = await sb.auth.signUp({
+    email: $('#email').value.trim(),
+    password: $('#mdp').value,
+    options: {
+      data: { nom: $('#nom').value.trim(), centres },
+      emailRedirectTo: location.origin + location.pathname.replace(/demande\.html$/, 'connexion.html'),
+    },
+  });
+
+  if (error) {
+    message(/registered|exists/i.test(error.message)
+      ? "Cette adresse a déjà une demande ou un compte. Connectez-vous."
+      : "Erreur : " + error.message, 'erreur');
+    $('#btn').disabled = false;
+    return;
+  }
+  $('#form').innerHTML =
+    '<h1>Demande envoyée ✓</h1>' +
+    '<p class="sous">Deux étapes : <b>1.</b> confirmez votre adresse via l\'email que nous venons de vous envoyer (pensez aux spams). ' +
+    '<b>2.</b> un administrateur validera ensuite votre accès et vos centres.</p>' +
+    '<div class="liens"><a href="connexion.html">Retour à la connexion</a></div>';
+});
+</script>
+</body>
+</html>

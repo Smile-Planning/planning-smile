@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration — Planning Événements</title>
+<link rel="stylesheet" href="acces.css">
+</head>
+<body>
+<div class="barre">
+  <span class="logo"><span class="pastille">🛠️</span> Administration</span>
+  <div class="droite">
+    <a class="bouton petit" href="index.html">Ouvrir le planning</a>
+    <button class="bouton petit" onclick="deconnexion()">Déconnexion</button>
+  </div>
+</div>
+
+<div class="admin-page">
+  <h1>Gestion des accès</h1>
+  <p class="sous" id="bienvenue"></p>
+
+  <div class="onglets" id="onglets"></div>
+  <div id="liste"><div class="sablier">Chargement…</div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="acces.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+let profils = [];
+let ongletActif = "en_attente";
+
+// Centres sélectionnables (on masque les « bientôt » dans l'attribution).
+const centresDispo = CENTRES.filter((c) => !/bientôt/i.test(c.nom));
+
+(async () => {
+  const moi = await monProfil();
+  if (!moi) { location.href = "connexion.html"; return; }
+  if (!moi.is_admin) {
+    document.querySelector(".admin-page").innerHTML =
+      '<div class="carte" style="max-width:480px;margin:60px auto"><h1>Accès refusé</h1>' +
+      '<p class="sous">Cet espace est réservé aux administrateurs.</p>' +
+      '<a class="bouton primaire plein" href="index.html">Retour au planning</a></div>';
+    return;
+  }
+  $('#bienvenue').textContent = "Connecté en tant que " + (moi.nom || moi.email);
+  await charger();
+})();
+
+async function charger() {
+  const { data, error } = await sb.from("profils").select("*").order("cree_le", { ascending: false });
+  if (error) { $('#liste').innerHTML = '<div class="vide">Erreur de chargement : ' + error.message + '</div>'; return; }
+  profils = data || [];
+  rendre();
+}
+
+function statutReel(p) {
+  if (p.statut === "actif" && p.acces_expire_le && new Date(p.acces_expire_le) <= new Date()) return "expire";
+  return p.statut;
+}
+
+function rendre() {
+  const groupes = {
+    en_attente: profils.filter((p) => p.statut === "en_attente"),
+    actif: profils.filter((p) => statutReel(p) === "actif"),
+    autres: profils.filter((p) => ["refuse", "expire"].includes(statutReel(p))),
+  };
+  const defOnglets = [
+    { id: "en_attente", libelle: "Demandes", n: groupes.en_attente.length },
+    { id: "actif", libelle: "Utilisateurs actifs", n: groupes.actif.length },
+    { id: "autres", libelle: "Refusés / expirés", n: groupes.autres.length },
+  ];
+  $('#onglets').innerHTML = defOnglets.map((o) =>
+    `<button class="onglet ${o.id === ongletActif ? 'actif' : ''}" data-onglet="${o.id}">${o.libelle}` +
+    (o.id === "en_attente" && o.n ? `<span class="compteur">${o.n}</span>` : ` (${o.n})`) + `</button>`
+  ).join('');
+
+  const liste = groupes[ongletActif] || [];
+  if (!liste.length) { $('#liste').innerHTML = '<div class="vide">Aucun profil ici.</div>'; return; }
+  $('#liste').innerHTML = liste.map(carte).join('');
+}
+
+function carte(p) {
+  const sr = statutReel(p);
+  const etiq = { en_attente: ["attente", "En attente"], actif: ["actif", "Actif"], refuse: ["refuse", "Refusé"], expire: ["expire", "Expiré"] }[sr];
+  const coches = sr === "en_attente" ? p.centres_demandes : p.centres;
+  const cases = centresDispo.map((c) =>
+    `<label class="centre-case ${coches.includes(c.id) ? 'coche' : ''}"><input type="checkbox" value="${c.id}" ${coches.includes(c.id) ? 'checked' : ''}>${c.nom}</label>`
+  ).join('');
+
+  let detail = "Demandé le " + dateFr(p.cree_le);
+  if (sr === "actif") {
+    const jr = joursRestants(p.acces_expire_le);
+    detail += p.acces_expire_le ? ` · expire le ${dateFr(p.acces_expire_le)} (${jr} j restants)` : " · accès illimité";
+  }
+  if (sr === "en_attente" && p.centres_demandes.length) {
+    detail += " · souhaités : " + p.centres_demandes.map(nomCentre).join(", ");
+  }
+
+  const dureeDefaut = sr === "actif" && p.acces_expire_le ? Math.max(joursRestants(p.acces_expire_le), 0) : 90;
+  const principal = sr === "en_attente" ? "Accepter" : (sr === "actif" ? "Enregistrer" : "Activer");
+
+  return `<div class="profil-carte" data-id="${p.id}">
+    <div class="ligne-haut">
+      <span class="nom">${p.nom || "(sans nom)"}</span>
+      <span class="email">${p.email}</span>
+      <span class="etiquette ${etiq[0]}">${etiq[1]}</span>
+      ${p.is_admin ? '<span class="etiquette actif">Admin</span>' : ''}
+    </div>
+    <div class="detail">${detail}</div>
+    ${p.is_admin ? '' : `<div class="centres-grille edit-centres">${cases}</div>
+    <div class="actions">
+      <span class="duree">Durée : <input type="number" class="jours" value="${dureeDefaut}" min="0"> jours (0 = illimité)</span>
+      <button class="bouton vert petit" data-action="activer">${principal}</button>
+      <button class="bouton rouge petit" data-action="refuser">${sr === 'actif' ? 'Révoquer' : 'Refuser'}</button>
+    </div>`}
+  </div>`;
+}
+
+// Interactions
+$('#onglets').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-onglet]');
+  if (b) { ongletActif = b.dataset.onglet; rendre(); }
+});
+
+$('#liste').addEventListener('change', (e) => {
+  if (e.target.matches('.edit-centres input')) e.target.closest('.centre-case').classList.toggle('coche', e.target.checked);
+});
+
+$('#liste').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const carte = btn.closest('.profil-carte');
+  const id = carte.dataset.id;
+  btn.disabled = true;
+
+  if (btn.dataset.action === "refuser") {
+    await sb.from("profils").update({ statut: "refuse" }).eq("id", id);
+    await charger();
+    return;
+  }
+  // Activer / Enregistrer
+  const centres = [...carte.querySelectorAll('.edit-centres input:checked')].map((i) => i.value);
+  if (!centres.length) { alert("Sélectionnez au moins un centre."); btn.disabled = false; return; }
+  const jours = parseInt(carte.querySelector('.jours').value, 10) || 0;
+  const expire = jours > 0 ? new Date(Date.now() + jours * 86400000).toISOString() : null;
+  const { error } = await sb.from("profils").update({ statut: "actif", centres, acces_expire_le: expire }).eq("id", id);
+  if (error) { alert("Erreur : " + error.message); btn.disabled = false; return; }
+  await charger();
+});
+</script>
+</body>
+</html>

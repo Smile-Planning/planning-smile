@@ -175,9 +175,12 @@ table.salles .sup{border-color:#d62828; color:#d62828}
 
 <input type="file" id="fichier" accept=".pdf,.csv,.xlsx,.tsv,.txt" class="cache">
 <script src="wasm_exec.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="acces.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 let pret = false, dernier = null; // dernier = {nom, octets}
+let utilisateurCourant = null; // profil de l'utilisateur connecté
 let CONFIG = { centres: [], categories: [] }; // salles éditées dans le navigateur
 const CLE_CONFIG = 'pe_config_v1';
 
@@ -204,7 +207,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.54093f6d5f.wasm.gz';
+const WASM_FICHIER = 'planning.00c23e4cd5.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
@@ -243,6 +246,10 @@ async function demarrer(){
     pret = typeof planningGenerer === 'function';
     if(!pret) throw new Error('module non initialisé');
     chargerConfig();
+    // Un utilisateur non-admin ne voit que les centres qui lui sont attribués.
+    if(utilisateurCourant && !utilisateurCourant.is_admin){
+      CONFIG.centres = (CONFIG.centres || []).filter(c => (utilisateurCourant.centres || []).includes(c.id));
+    }
     remplirCentres();
     $('#version').textContent = (typeof planningVersion!=='undefined') ? 'v'+planningVersion : '';
   }catch(e){
@@ -409,7 +416,48 @@ $('#ed-reset').addEventListener('click', reinitCentre);
 $('#ed-enregistrer').addEventListener('click', enregistrerEditeur);
 $('#voile').addEventListener('click', e => { if(e.target.id==='voile') fermerEditeur(); });
 
-demarrer();
+// ── Portail d'accès : l'application ne démarre qu'après vérification ──
+function bandeauUtilisateur(p){
+  const o = $('#controles');
+  if(!o) return;
+  const bloc = document.createElement('span');
+  bloc.className = 'champ';
+  bloc.style.marginLeft = '4px';
+  const qui = p.is_admin ? (p.nom||p.email)+' · admin' : (p.nom||p.email);
+  bloc.innerHTML = `<span title="${p.email}">👤 ${qui}</span>`
+    + (p.is_admin ? ` <a class="bouton" style="padding:5px 12px" href="admin.html">Admin</a>` : '')
+    + ` <button class="bouton" style="padding:5px 12px" id="btn-deconnexion">Déconnexion</button>`;
+  o.append(bloc);
+  $('#btn-deconnexion').addEventListener('click', deconnexion);
+}
+
+function ecranBlocage(p){
+  const titres = {
+    en_attente: ['⏳ Demande en attente', "Votre demande d'accès a bien été reçue. Un administrateur Smile World doit la valider avant que vous puissiez utiliser le planning."],
+    refuse: ['⛔ Accès refusé', "Votre accès n'a pas été accordé. Rapprochez-vous d'un administrateur Smile World."],
+    expire: ['⌛ Accès expiré', "Votre période d'accès est terminée. Contactez un administrateur pour la renouveler."],
+  };
+  const sr = (p.statut === 'actif') ? 'expire' : p.statut;
+  const [titre, texte] = titres[sr] || titres.refuse;
+  document.body.innerHTML = `<div class="barre" style="display:flex;align-items:center;gap:12px;padding:12px 20px;background:#fff;border-bottom:3px solid #18182d">
+      <span class="logo" style="font-weight:800;font-size:19px">📅 Planning Événements</span></div>
+    <div style="min-height:70vh;display:flex;align-items:center;justify-content:center;padding:24px">
+      <div style="background:#fff;border:3px solid #18182d;border-radius:22px;padding:32px;max-width:460px;text-align:center">
+        <h1 style="margin:0 0 8px">${titre}</h1>
+        <p style="color:#6a6a80">${texte}</p>
+        <button class="bouton" style="border:3px solid #18182d;border-radius:999px;background:#ffc31e;padding:10px 18px;font-weight:700;cursor:pointer" id="dx">Se déconnecter</button>
+      </div></div>`;
+  document.getElementById('dx').addEventListener('click', deconnexion);
+}
+
+(async () => {
+  const p = await monProfil();
+  if(!p){ location.href = 'connexion.html'; return; }
+  if(!accesOuvert(p)){ ecranBlocage(p); return; }
+  utilisateurCourant = p;
+  bandeauUtilisateur(p);
+  demarrer();
+})();
 </script>
 </body>
 </html>

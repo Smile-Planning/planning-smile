@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion — Planning Événements</title>
+<link rel="stylesheet" href="acces.css">
+</head>
+<body>
+<div class="barre">
+  <span class="logo"><span class="pastille">📅</span> Planning Événements</span>
+</div>
+
+<div class="centre-page">
+  <form class="carte" id="form" autocomplete="on">
+    <h1>Connexion</h1>
+    <p class="sous">Accédez à vos plannings Smile World.</p>
+
+    <label for="email">Adresse email</label>
+    <input type="email" id="email" required autocomplete="email" placeholder="prenom@smile-world.fr">
+
+    <label for="mdp">Mot de passe</label>
+    <input type="password" id="mdp" required autocomplete="current-password" placeholder="••••••••">
+
+    <button class="bouton primaire plein" id="btn" type="submit">Se connecter</button>
+    <div id="msg"></div>
+
+    <div class="liens">
+      Pas encore d'accès ? <a href="demande.html">Faire une demande</a>
+    </div>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="acces.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
+
+// Déjà connecté ? on redirige directement.
+(async () => {
+  const p = await monProfil();
+  if (p) location.href = p.is_admin ? 'admin.html' : 'index.html';
+})();
+
+$('#form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#btn').disabled = true; message('', '');
+  const { error } = await sb.auth.signInWithPassword({
+    email: $('#email').value.trim(),
+    password: $('#mdp').value,
+  });
+  if (error) {
+    const txt = /confirm/i.test(error.message)
+      ? "Votre email n'est pas encore confirmé. Vérifiez votre boîte mail (et les spams)."
+      : "Email ou mot de passe incorrect.";
+    message(txt, 'erreur');
+    $('#btn').disabled = false;
+    return;
+  }
+  const p = await monProfil();
+  location.href = (p && p.is_admin) ? 'admin.html' : 'index.html';
+});
+</script>
+</body>
+</html>
