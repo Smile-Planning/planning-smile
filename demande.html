@@ -22,8 +22,20 @@
     <label for="email">Adresse email</label>
     <input type="email" id="email" required autocomplete="email" placeholder="prenom@smile-world.fr">
 
-    <label for="mdp">Mot de passe (à choisir, min. 6 caractères)</label>
-    <input type="password" id="mdp" required minlength="6" autocomplete="new-password" placeholder="••••••••">
+    <label for="mdp">Mot de passe (min. 6 caractères)</label>
+    <div class="champ-mdp">
+      <input type="password" id="mdp" required minlength="6" autocomplete="new-password" placeholder="••••••••">
+      <button type="button" class="oeil" data-cible="mdp" aria-label="Afficher le mot de passe">👁️</button>
+    </div>
+    <div class="force"><div id="force-barre"></div></div>
+    <div class="force-txt" id="force-txt"></div>
+
+    <label for="mdp2">Confirmer le mot de passe</label>
+    <div class="champ-mdp">
+      <input type="password" id="mdp2" required autocomplete="new-password" placeholder="••••••••">
+      <button type="button" class="oeil" data-cible="mdp2" aria-label="Afficher le mot de passe">👁️</button>
+    </div>
+    <div class="force-txt" id="match-txt"></div>
 
     <label>Centres souhaités</label>
     <div class="centres-grille" id="centres"></div>
@@ -50,8 +62,55 @@ $('#centres').addEventListener('change', (e) => {
   e.target.closest('.centre-case').classList.toggle('coche', e.target.checked);
 });
 
+// Œil afficher / masquer (sur les deux champs mot de passe)
+document.querySelectorAll('.oeil').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const champ = document.getElementById(btn.dataset.cible);
+    const visible = champ.type === 'text';
+    champ.type = visible ? 'password' : 'text';
+    btn.textContent = visible ? '👁️' : '🙈';
+    btn.setAttribute('aria-label', visible ? 'Afficher le mot de passe' : 'Masquer le mot de passe');
+  });
+});
+
+// Robustesse du mot de passe (0 à 4)
+function force(mdp) {
+  let s = 0;
+  if (mdp.length >= 6) s++;
+  if (mdp.length >= 10) s++;
+  if (/[a-z]/.test(mdp) && /[A-Z]/.test(mdp)) s++;
+  if (/\d/.test(mdp)) s++;
+  if (/[^A-Za-z0-9]/.test(mdp)) s++;
+  return Math.min(s, 4);
+}
+const NIVEAUX = [
+  { t: 'Trop court', c: '#d64545', w: '15%' },
+  { t: 'Faible', c: '#d64545', w: '33%' },
+  { t: 'Moyen', c: '#e8902e', w: '55%' },
+  { t: 'Bon', c: '#7cb342', w: '80%' },
+  { t: 'Fort', c: '#2f7d4a', w: '100%' },
+];
+function majForce() {
+  const v = $('#mdp').value;
+  const barre = $('#force-barre'), txt = $('#force-txt');
+  if (!v) { barre.style.width = '0'; txt.textContent = ''; return; }
+  const n = NIVEAUX[force(v)];
+  barre.style.width = n.w; barre.style.background = n.c;
+  txt.textContent = 'Robustesse : ' + n.t; txt.style.color = n.c;
+}
+function majMatch() {
+  const a = $('#mdp').value, b = $('#mdp2').value, txt = $('#match-txt');
+  if (!b) { txt.textContent = ''; return; }
+  const ok = a === b;
+  txt.textContent = ok ? '✓ Les mots de passe correspondent' : '✗ Les mots de passe ne correspondent pas';
+  txt.style.color = ok ? '#2f7d4a' : '#d64545';
+}
+$('#mdp').addEventListener('input', () => { majForce(); majMatch(); });
+$('#mdp2').addEventListener('input', majMatch);
+
 $('#form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if ($('#mdp').value !== $('#mdp2').value) { message('Les deux mots de passe ne correspondent pas.', 'erreur'); return; }
   const centres = [...document.querySelectorAll('#centres input:checked')].map((i) => i.value);
   if (centres.length === 0) { message('Sélectionnez au moins un centre.', 'erreur'); return; }
   $('#btn').disabled = true; message('', '');

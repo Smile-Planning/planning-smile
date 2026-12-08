@@ -49,6 +49,21 @@ input:focus, select:focus { outline: none; border-color: var(--noir); }
 .bouton:disabled { opacity: .5; cursor: default; }
 .bouton.petit { font-size: 13px; padding: 6px 12px; border-width: 2px; }
 
+/* Champ mot de passe avec œil afficher/masquer */
+.champ-mdp { position: relative; }
+.champ-mdp input { padding-right: 46px; }
+.oeil {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; font-size: 18px; line-height: 1;
+  padding: 6px; color: var(--doux); border-radius: 8px;
+}
+.oeil:hover { background: var(--fond); }
+
+/* Jauge de robustesse du mot de passe */
+.force { height: 7px; border-radius: 999px; background: var(--trait); margin-top: 8px; overflow: hidden; }
+.force > div { height: 100%; width: 0; border-radius: 999px; transition: width .25s, background .25s; }
+.force-txt { font-size: 12px; font-weight: 700; margin-top: 5px; min-height: 16px; }
+
 .message { margin-top: 16px; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
 .message.erreur { background: #fde8e8; color: #a12020; }
 .message.ok { background: #e7f6ec; color: #1d6b3a; }
