@@ -8,8 +8,9 @@
 </head>
 <body>
 <div class="barre">
-  <span class="logo"><span class="pastille">🛠️</span> Administration</span>
+  <span class="logo logo-marque"></span>
   <div class="droite">
+    <div class="bascule"></div>
     <a class="bouton petit" href="index.html">Ouvrir le planning</a>
     <button class="bouton petit" onclick="deconnexion()">Déconnexion</button>
   </div>
@@ -32,6 +33,8 @@ let ongletActif = "en_attente";
 
 // Centres sélectionnables (on masque les « bientôt » dans l'attribution).
 const centresDispo = CENTRES.filter((c) => !/bientôt/i.test(c.nom));
+
+activerBascule(); // interrupteur de marque + charte graphique
 
 (async () => {
   const moi = await monProfil();

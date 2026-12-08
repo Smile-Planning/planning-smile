@@ -28,6 +28,38 @@ function nomCentre(id) {
 // Icônes œil (ligne fine) et activation du bouton afficher/masquer le mot de passe.
 const SVG_OEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
 const SVG_OEIL_BARRE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+// ── Marque active (Smile World / Laser World) : charte graphique + logo ──
+const MARQUES = {
+  smile: { nom: "Smile", lettre: "S", icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>' },
+  laser: { nom: "Laser", lettre: "L", icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>' },
+};
+function marqueActuelle() {
+  try { return localStorage.getItem("pe_marque") === "laser" ? "laser" : "smile"; } catch (e) { return "smile"; }
+}
+function logoHTML(m) {
+  const d = MARQUES[m];
+  return '<span class="pastille">' + d.lettre + '</span><span><b>' + d.nom + '</b> World</span>';
+}
+function appliquerMarque(m) {
+  document.body.dataset.marque = m;
+  try { localStorage.setItem("pe_marque", m); } catch (e) {}
+  document.querySelectorAll(".logo-marque").forEach((el) => { el.innerHTML = logoHTML(m); });
+  document.querySelectorAll(".bascule .cote").forEach((c) => c.classList.toggle("on", c.dataset.m === m));
+  document.dispatchEvent(new CustomEvent("marque", { detail: m }));
+}
+function activerBascule() {
+  document.querySelectorAll(".bascule").forEach((b) => {
+    b.innerHTML = '<div class="curseur"></div>'
+      + '<span class="cote" data-m="smile">' + MARQUES.smile.icone + "Smile</span>"
+      + '<span class="cote" data-m="laser">Laser' + MARQUES.laser.icone + "</span>";
+    b.setAttribute("role", "switch"); b.tabIndex = 0;
+    b.setAttribute("aria-label", "Basculer entre Smile World et Laser World");
+    b.addEventListener("click", () => appliquerMarque(marqueActuelle() === "smile" ? "laser" : "smile"));
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.click(); } });
+  });
+  appliquerMarque(marqueActuelle());
+}
+
 function activerOeils() {
   document.querySelectorAll(".oeil").forEach((btn) => {
     btn.innerHTML = SVG_OEIL;

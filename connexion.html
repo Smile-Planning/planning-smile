@@ -8,7 +8,8 @@
 </head>
 <body>
 <div class="barre">
-  <span class="logo"><span class="pastille">📅</span> Planning Événements</span>
+  <span class="logo logo-marque"></span>
+  <div class="droite"><div class="bascule"></div></div>
 </div>
 
 <div class="centre-page">
@@ -41,6 +42,7 @@ const $ = (s) => document.querySelector(s);
 function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
 
 activerOeils();
+activerBascule();
 
 // Déjà connecté ? on redirige directement.
 (async () => {
