@@ -69,13 +69,18 @@ function appliquerMarque(m) {
   try { localStorage.setItem("pe_marque", m); } catch (e) {}
   document.querySelectorAll(".logo-marque").forEach((el) => { el.innerHTML = logoHTML(m); });
   document.querySelectorAll(".bascule .cote").forEach((c) => c.classList.toggle("on", c.dataset.m === m));
+  // Le curseur glissant porte le logo de la marque active (il change à chaque bascule).
+  document.querySelectorAll(".bascule .logo-cur").forEach((img) => {
+    img.src = "logo-" + m + ".png";
+    img.alt = MARQUES[m].nom + " World";
+  });
   document.dispatchEvent(new CustomEvent("marque", { detail: m }));
 }
 function activerBascule() {
   document.querySelectorAll(".bascule").forEach((b) => {
-    b.innerHTML = '<div class="curseur"></div>'
-      + '<span class="cote" data-m="smile">' + MARQUES.smile.icone + "Smile</span>"
-      + '<span class="cote" data-m="laser">Laser' + MARQUES.laser.icone + "</span>";
+    b.innerHTML = '<div class="curseur"><img class="logo-cur" alt=""></div>'
+      + '<span class="cote" data-m="smile">Smile</span>'
+      + '<span class="cote" data-m="laser">Laser</span>';
     b.setAttribute("role", "switch"); b.tabIndex = 0;
     b.setAttribute("aria-label", "Basculer entre Smile World et Laser World");
     b.addEventListener("click", () => appliquerMarque(marqueActuelle() === "smile" ? "laser" : "smile"));

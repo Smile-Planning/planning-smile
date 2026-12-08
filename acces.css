@@ -123,20 +123,24 @@ input:focus, select:focus { outline: none; border-color: var(--noir); }
 
 /* ── Interrupteur de marque Smile / Laser (glissant) ── */
 .bascule {
-  position: relative; width: 138px; height: 40px; border-radius: 999px;
+  position: relative; width: 150px; height: 40px; border-radius: 999px;
   background: var(--champ); border: 2px solid var(--trait); cursor: pointer;
   display: flex; align-items: center; padding: 3px; flex: none;
   transition: background .35s, border-color .35s;
 }
+/* Curseur glissant : porte le logo de la marque active, sur un fond contrasté
+   (sombre côté Smile pour le logo jaune, clair côté Laser pour le logo bleu). */
 .bascule .curseur {
   position: absolute; top: 3px; left: 3px; width: calc(50% - 3px); height: calc(100% - 6px);
-  background: var(--jaune); border-radius: 999px;
-  transition: left .32s cubic-bezier(.4,1.3,.5,1), background .35s; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  border-radius: 999px; z-index: 3;
+  display: flex; align-items: center; justify-content: center;
+  transition: left .32s cubic-bezier(.4,1.3,.5,1), background .35s; box-shadow: 0 2px 8px rgba(0,0,0,.3);
 }
-[data-marque="laser"] .bascule .curseur { left: 50%; }
+[data-marque="smile"] .bascule .curseur { left: 3px; background: #18182d; }
+[data-marque="laser"] .bascule .curseur { left: 50%; background: #ffffff; }
+.bascule .logo-cur { height: 22px; width: auto; max-width: calc(100% - 12px); object-fit: contain; display: block; }
 .bascule .cote {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px;
-  font-size: 11px; font-weight: 800; z-index: 2; color: var(--doux); transition: color .3s; white-space: nowrap;
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; z-index: 2; color: var(--doux); transition: color .3s; white-space: nowrap;
 }
-.bascule .cote svg { width: 13px; height: 13px; }
-.bascule .cote.on { color: var(--accent-txt); }
+.bascule .cote.on { color: transparent; }
