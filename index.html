@@ -200,26 +200,45 @@ function montrer(el, oui){ el.classList.toggle('visible', oui); }
 function charge(oui, txt){ $('#chargement-txt').textContent = txt || 'Préparation…'; $('#chargement').classList.toggle('visible', oui); }
 function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!msg); }
 
-// Récupère le binaire WebAssembly : version compressée (gzip, plus légère) si
-// disponible, décompressée dans le navigateur, sinon le .wasm complet.
-async function octetsWasm(){
-  try{
-    const resp = await fetch('planning.wasm.gz', {cache:'no-cache'});
-    if(resp.ok && typeof DecompressionStream !== 'undefined'){
+// Nom du binaire WASM. Le build y insère une empreinte de contenu
+// (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
+// « pour toujours » (visites suivantes instantanées), et une nouvelle version
+// change l'empreinte, donc l'URL, ce qui force un rechargement propre.
+const WASM_FICHIER = 'planning.54093f6d5f.wasm.gz';
+
+// Charge et instancie le module WebAssembly. La version gzip est décompressée
+// dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
+// démarre pendant la décompression, sans mise en mémoire tampon complète.
+async function chargerModule(importObject){
+  if(typeof DecompressionStream !== 'undefined'){
+    const resp = await fetch(WASM_FICHIER, {cache:'force-cache'});
+    if(resp.ok){
       const flux = resp.body.pipeThrough(new DecompressionStream('gzip'));
-      return await new Response(flux).arrayBuffer();
+      const rep = new Response(flux, {headers:{'Content-Type':'application/wasm'}});
+      try{
+        return await WebAssembly.instantiateStreaming(rep, importObject);
+      }catch(e){
+        // Certains navigateurs refusent instantiateStreaming sur un flux :
+        // on retombe sur une instanciation depuis le tampon décompressé.
+        const resp2 = await fetch(WASM_FICHIER, {cache:'force-cache'});
+        const flux2 = resp2.body.pipeThrough(new DecompressionStream('gzip'));
+        const buf = await new Response(flux2).arrayBuffer();
+        return await WebAssembly.instantiate(buf, importObject);
+      }
     }
-  }catch(e){ /* on retombe sur le .wasm non compressé */ }
-  return await (await fetch('planning.wasm')).arrayBuffer();
+  }
+  // Dernier recours : binaire non compressé (navigateur sans DecompressionStream).
+  const resp = await fetch('planning.wasm');
+  if(!resp.ok) throw new Error('navigateur trop ancien pour cette application');
+  return await WebAssembly.instantiate(await resp.arrayBuffer(), importObject);
 }
 
 // ── Démarrage du module WebAssembly ──
 async function demarrer(){
   charge(true, 'Chargement de l\'application…');
   try{
-    const buf = await octetsWasm();
     const go = new Go();
-    const res = await WebAssembly.instantiate(buf, go.importObject);
+    const res = await chargerModule(go.importObject);
     go.run(res.instance); // ne se termine pas (select{}), installe les fonctions
     pret = typeof planningGenerer === 'function';
     if(!pret) throw new Error('module non initialisé');
