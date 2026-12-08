@@ -75,10 +75,16 @@ main{flex:1; position:relative; display:flex; flex-direction:column}
   flex:1; position:relative; overflow:hidden; display:flex; flex-direction:column;
   align-items:center; justify-content:center; text-align:center; padding:40px 20px;
 }
-/* Confettis décoratifs (couleurs de la marque) derrière le contenu d'accueil. */
-.confettis{position:absolute; inset:0; z-index:0; pointer-events:none}
-.confettis i{position:absolute; border-radius:3px; animation:flotte 7s ease-in-out infinite}
-@keyframes flotte{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-10px) rotate(calc(var(--r) + 12deg))}}
+/* Pluie de confettis (couleurs de la marque) derrière le contenu d'accueil. */
+.confettis{position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+.confettis i{position:absolute; top:-18px; border-radius:2px; animation:chute linear infinite}
+@keyframes chute{
+  0%{transform:translateY(0) rotate(0deg); opacity:0}
+  8%{opacity:.85}
+  88%{opacity:.85}
+  100%{transform:translateY(105vh) rotate(var(--spin)); opacity:0}
+}
+@media (prefers-reduced-motion:reduce){.confettis i{animation:none; opacity:.4}}
 .accueil-centre{position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:18px}
 .hero-badge{
   display:inline-flex; align-items:center; gap:9px; background:var(--jaune); color:var(--accent-txt);
@@ -250,7 +256,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.15fc62bfb9.wasm.gz';
+const WASM_FICHIER = 'planning.a0d47a5d43.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
@@ -539,17 +545,17 @@ function ecranBlocage(p){
 (function(){
   const c = document.getElementById('confettis');
   if(c){
-    const coul = ['#ffc31e','#ff99cc','#70a7f9','#2f7d4a','#da77f2'];
-    for(let i=0;i<40;i++){
+    const coul = ['#ffc31e','#ff99cc','#70a7f9','#2f7d4a','#da77f2','#ff8a5c'];
+    for(let i=0;i<54;i++){
       const s = document.createElement('i');
-      s.style.left = (Math.random()*100)+'%';
-      s.style.top = (Math.random()*100)+'%';
-      const sz = 5 + Math.random()*9;
-      s.style.width = sz+'px'; s.style.height = sz+'px';
+      s.style.left = (Math.random()*100).toFixed(1)+'%';
+      const sz = 5 + Math.random()*8;
+      s.style.width = sz.toFixed(1)+'px';
+      s.style.height = (sz*(0.5 + Math.random()*0.7)).toFixed(1)+'px';
       s.style.background = coul[i%coul.length];
-      s.style.opacity = (0.22 + Math.random()*0.33).toFixed(2);
-      s.style.setProperty('--r', (Math.random()*360)+'deg');
-      s.style.animationDelay = (Math.random()*7).toFixed(1)+'s';
+      s.style.setProperty('--spin', (360 + Math.random()*540).toFixed(0)+'deg');
+      s.style.animationDuration = (5 + Math.random()*5).toFixed(1)+'s';
+      s.style.animationDelay = (-Math.random()*10).toFixed(1)+'s';
       c.append(s);
     }
   }
