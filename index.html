@@ -246,7 +246,10 @@ function chargerConfig(){
 function sauverConfig(){
   try{ localStorage.setItem(CLE_CONFIG, JSON.stringify(CONFIG.centres)); }catch(e){}
 }
-const centresJSON = () => JSON.stringify(CONFIG.centres || []);
+// Config envoyée au module : limitée à la marque active, pour que la détection
+// automatique du centre ne cherche que parmi les centres de cette marque
+// (ex. « Montparnasse » sur Laser → Laser Montparnasse, pas Gaîté Montparnasse).
+const centresJSON = () => JSON.stringify((CONFIG.centres || []).filter(c => (c.marque || 'smile') === marqueActuelle()));
 
 function montrer(el, oui){ el.classList.toggle('visible', oui); }
 function charge(oui, txt){ $('#chargement-txt').textContent = txt || 'Préparation…'; $('#chargement').classList.toggle('visible', oui); }
@@ -256,7 +259,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.54e778ecdb.wasm.gz';
+const WASM_FICHIER = 'planning.79417c8c68.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
