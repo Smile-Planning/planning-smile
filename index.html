@@ -46,7 +46,6 @@ select, .bouton{
 .bouton.primaire{background:var(--jaune); color:var(--accent-txt)}
 .bouton:disabled{opacity:.4; cursor:default}
 select{padding:7px 12px}
-.badge{font-size:12px; font-weight:700; color:var(--vert)}
 /* Logo de marque + interrupteur Smile / Laser (mêmes styles que les pages d'accès) */
 .logo-img{height:34px; width:auto; display:block}
 .bascule{
@@ -73,10 +72,21 @@ body[data-marque="laser"] .bascule .curseur{left:50%; background:#ffffff}
 /* Zone centrale */
 main{flex:1; position:relative; display:flex; flex-direction:column}
 #accueil{
-  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
-  text-align:center; padding:40px 20px; gap:18px;
+  flex:1; position:relative; overflow:hidden; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; text-align:center; padding:40px 20px;
 }
-#accueil h1{font-size:30px; margin:0; max-width:680px}
+/* Confettis décoratifs (couleurs de la marque) derrière le contenu d'accueil. */
+.confettis{position:absolute; inset:0; z-index:0; pointer-events:none}
+.confettis i{position:absolute; border-radius:3px; animation:flotte 7s ease-in-out infinite}
+@keyframes flotte{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-10px) rotate(calc(var(--r) + 12deg))}}
+.accueil-centre{position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:18px}
+.hero-badge{
+  display:inline-flex; align-items:center; gap:9px; background:var(--jaune); color:var(--accent-txt);
+  padding:8px 17px; border-radius:999px; font-weight:800; font-size:13px; border:2px solid var(--noir);
+  box-shadow:3px 3px 0 rgba(24,24,45,.18);
+}
+.hero-badge .frimousse{font-size:16px; font-weight:900; letter-spacing:-1px}
+#accueil h1{font-size:32px; margin:0; max-width:700px; line-height:1.12}
 #accueil p{margin:0; max-width:620px; color:var(--doux); font-size:16px; line-height:1.5}
 #depot{
   width:min(620px,92vw); margin-top:8px; padding:40px 24px; background:var(--surface);
@@ -148,23 +158,26 @@ table.salles .sup{border-color:#d62828; color:#d62828}
     </label>
     <button class="bouton" id="btn-salles" title="Modifier les salles de chaque centre">⚙ Salles</button>
     <button class="bouton" id="rejouer" disabled>Charger un autre fichier</button>
-    <span class="badge" id="version"></span>
   </div>
 </header>
 
 <main>
   <section id="accueil">
-    <h1>Le planning de la journée, à partir de l'export GoKarts</h1>
-    <p>Glissez le rapport <b>Réservations</b> ou <b>Anniversaires</b> (PDF, Excel ou CSV).
-       Le planning imprimable se construit tout de suite, avec le tableau et le calendrier des salles.</p>
-    <div id="depot">
-      <strong>Déposez votre fichier ici</strong>
-      <span>ou cliquez pour le choisir — PDF, Excel (.xlsx) ou CSV</span>
+    <div class="confettis" id="confettis" aria-hidden="true"></div>
+    <div class="accueil-centre">
+      <span class="hero-badge"><span class="frimousse">◠‿◠</span> <span id="hero-marque">Smile World</span> · planning du jour</span>
+      <h1>Le planning de la journée, à partir de l'export GoKarts</h1>
+      <p>Glissez le rapport <b>Réservations</b> ou <b>Anniversaires</b> (PDF, Excel ou CSV).
+         Le planning imprimable se construit tout de suite, avec le tableau et le calendrier des salles.</p>
+      <div id="depot">
+        <strong>Déposez votre fichier ici</strong>
+        <span>ou cliquez pour le choisir — PDF, Excel (.xlsx) ou CSV</span>
+      </div>
+      <div class="rassure">
+        <span>🔒 <b>Tout reste dans votre navigateur</b> : aucun fichier n'est envoyé sur Internet.</span>
+      </div>
+      <div id="erreur"></div>
     </div>
-    <div class="rassure">
-      <span>🔒 <b>Tout reste dans votre navigateur</b> : aucun fichier n'est envoyé sur Internet.</span>
-    </div>
-    <div id="erreur"></div>
   </section>
   <iframe id="planning" title="Planning de la journée"></iframe>
   <div id="chargement"><div class="roue"></div><span id="chargement-txt">Préparation…</span></div>
@@ -237,7 +250,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.352aa1e4e1.wasm.gz';
+const WASM_FICHIER = 'planning.15fc62bfb9.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
@@ -290,7 +303,6 @@ async function demarrer(){
     document.addEventListener('marque', remplirCentres); // re-filtre les centres au changement de marque
     activerBascule();   // applique la charte + câble l'interrupteur Smile/Laser
     remplirCentres();
-    $('#version').textContent = (typeof planningVersion!=='undefined') ? 'v'+planningVersion : '';
   }catch(e){
     erreur('Impossible de charger l\'application : ' + e.message);
   }
@@ -522,6 +534,29 @@ function ecranBlocage(p){
       </div></div>`;
   document.getElementById('dx').addEventListener('click', deconnexion);
 }
+
+// Accueil festif : confettis décoratifs + nom de la marque dans le badge.
+(function(){
+  const c = document.getElementById('confettis');
+  if(c){
+    const coul = ['#ffc31e','#ff99cc','#70a7f9','#2f7d4a','#da77f2'];
+    for(let i=0;i<40;i++){
+      const s = document.createElement('i');
+      s.style.left = (Math.random()*100)+'%';
+      s.style.top = (Math.random()*100)+'%';
+      const sz = 5 + Math.random()*9;
+      s.style.width = sz+'px'; s.style.height = sz+'px';
+      s.style.background = coul[i%coul.length];
+      s.style.opacity = (0.22 + Math.random()*0.33).toFixed(2);
+      s.style.setProperty('--r', (Math.random()*360)+'deg');
+      s.style.animationDelay = (Math.random()*7).toFixed(1)+'s';
+      c.append(s);
+    }
+  }
+  const majBadge = m => { const el = document.getElementById('hero-marque'); if(el && typeof MARQUES !== 'undefined') el.textContent = MARQUES[m].nom + ' World'; };
+  document.addEventListener('marque', e => majBadge(e.detail));
+  if(typeof marqueActuelle === 'function') majBadge(marqueActuelle());
+})();
 
 (async () => {
   const p = await monProfil();
