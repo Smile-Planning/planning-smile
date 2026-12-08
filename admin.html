@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administration — Planning Événements</title>
-<link rel="stylesheet" href="acces.css?v=a14a7ac9">
+<link rel="stylesheet" href="acces.css?v=e2447109">
 </head>
 <body>
 <div class="barre">
@@ -25,14 +25,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="acces.js?v=a14a7ac9"></script>
+<script src="acces.js?v=e2447109"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 let profils = [];
 let ongletActif = "en_attente";
-
-// Centres sélectionnables (on masque les « bientôt » dans l'attribution).
-const centresDispo = CENTRES.filter((c) => !/bientôt/i.test(c.nom));
 
 activerBascule(); // interrupteur de marque + charte graphique
 
@@ -87,9 +84,7 @@ function carte(p) {
   const sr = statutReel(p);
   const etiq = { en_attente: ["attente", "En attente"], actif: ["actif", "Actif"], refuse: ["refuse", "Refusé"], expire: ["expire", "Expiré"] }[sr];
   const coches = sr === "en_attente" ? p.centres_demandes : p.centres;
-  const cases = centresDispo.map((c) =>
-    `<label class="centre-case ${coches.includes(c.id) ? 'coche' : ''}"><input type="checkbox" value="${c.id}" ${coches.includes(c.id) ? 'checked' : ''}>${c.nom}</label>`
-  ).join('');
+  const cases = casesCentres(coches, true);
 
   let detail = "Demandé le " + dateFr(p.cree_le);
   if (sr === "actif") {

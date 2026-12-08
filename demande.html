@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demander un accès — Planning Événements</title>
-<link rel="stylesheet" href="acces.css?v=a14a7ac9">
+<link rel="stylesheet" href="acces.css?v=e2447109">
 </head>
 <body>
 <div class="barre">
@@ -49,16 +49,13 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="acces.js?v=a14a7ac9"></script>
+<script src="acces.js?v=e2447109"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
 
-// Construire les cases à cocher des centres (on masque les centres « bientôt »).
-const dispo = CENTRES.filter((c) => !/bientôt/i.test(c.nom));
-$('#centres').innerHTML = dispo.map((c) =>
-  `<label class="centre-case"><input type="checkbox" value="${c.id}">${c.nom}</label>`
-).join('');
+// Cases à cocher des centres, regroupées par marque (on masque les centres « bientôt »).
+$('#centres').innerHTML = casesCentres([], true);
 $('#centres').addEventListener('change', (e) => {
   e.target.closest('.centre-case').classList.toggle('coche', e.target.checked);
 });

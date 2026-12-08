@@ -23,6 +23,7 @@ a { color: var(--bleu); }
   padding: 12px 20px; background: var(--surface); border-bottom: 3px solid var(--jaune); transition: background .35s, border-color .35s;
 }
 .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; }
+.logo-img { height: 42px; width: auto; display: block; }
 .logo .pastille {
   width: 30px; height: 30px; border-radius: 9px; background: var(--jaune);
   border: 3px solid var(--noir); display: grid; place-items: center; font-size: 16px;
@@ -87,6 +88,13 @@ input:focus, select:focus { outline: none; border-color: var(--noir); }
 }
 .centre-case input { width: auto; }
 .centre-case.coche { border-color: var(--jaune); background: var(--champ); }
+.centres-groupe { margin-top: 10px; }
+.centres-titre {
+  display: block; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--doux); margin: 4px 0 6px;
+}
+.centres-cases { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.centre-case[data-marque="laser"].coche { border-color: #70a7f9; }
 
 /* Dashboard admin */
 .admin-page { max-width: 1000px; margin: 0 auto; padding: 24px 20px 60px; }

@@ -7,22 +7,47 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // Liste des centres (doit rester alignée avec la configuration de l'application).
 const CENTRES = [
-  { id: "lecourbe", nom: "Paris 15 – Lecourbe" },
-  { id: "porte-de-chatillon", nom: "Paris – Porte de Châtillon" },
-  { id: "gaite-montparnasse", nom: "Paris – Gaîté Montparnasse" },
-  { id: "bercy", nom: "Paris – Bercy 2" },
-  { id: "cergy", nom: "Cergy – Les 3 Fontaines" },
-  { id: "montigny", nom: "Montigny-le-Bretonneux" },
-  { id: "creteil", nom: "Créteil Soleil" },
-  { id: "levallois", nom: "Levallois-Perret (bientôt)" },
-  { id: "montmartre", nom: "Montmartre (bientôt)" },
-  { id: "rueil", nom: "Rueil-Malmaison (bientôt)" },
-  { id: "velizy", nom: "Vélizy 2 (bientôt)" },
+  { id: "lecourbe", nom: "Paris 15 – Lecourbe", marque: "smile" },
+  { id: "porte-de-chatillon", nom: "Paris – Porte de Châtillon", marque: "smile" },
+  { id: "gaite-montparnasse", nom: "Paris – Gaîté Montparnasse", marque: "smile" },
+  { id: "bercy", nom: "Paris – Bercy 2", marque: "smile" },
+  { id: "cergy", nom: "Cergy – Les 3 Fontaines", marque: "smile" },
+  { id: "montigny", nom: "Montigny-le-Bretonneux", marque: "smile" },
+  { id: "creteil", nom: "Créteil Soleil", marque: "smile" },
+  { id: "levallois", nom: "Levallois-Perret (bientôt)", marque: "smile" },
+  { id: "montmartre", nom: "Montmartre (bientôt)", marque: "smile" },
+  { id: "rueil", nom: "Rueil-Malmaison (bientôt)", marque: "smile" },
+  { id: "velizy", nom: "Vélizy 2 (bientôt)", marque: "smile" },
+  { id: "laser-montparnasse", nom: "Laser World – Montparnasse", marque: "laser" },
+  { id: "laser-defense", nom: "Laser World – La Défense (La Garenne)", marque: "laser" },
 ];
 
 function nomCentre(id) {
   const c = CENTRES.find((c) => c.id === id);
   return c ? c.nom : id;
+}
+
+// Cases à cocher des centres, regroupées par marque (Smile World / Laser World).
+// `coches` : ids déjà sélectionnés. `editable` : false => cases désactivées.
+function casesCentres(coches = [], editable = true) {
+  const dispo = CENTRES.filter((c) => !/bientôt/i.test(c.nom));
+  const groupes = [
+    { marque: "smile", titre: "Smile World" },
+    { marque: "laser", titre: "Laser World" },
+  ];
+  return groupes
+    .map((g) => {
+      const liste = dispo.filter((c) => (c.marque || "smile") === g.marque);
+      if (!liste.length) return "";
+      const cases = liste
+        .map((c) => {
+          const ok = coches.includes(c.id);
+          return `<label class="centre-case ${ok ? "coche" : ""}" data-marque="${c.marque || "smile"}"><input type="checkbox" value="${c.id}" ${ok ? "checked" : ""} ${editable ? "" : "disabled"}>${c.nom}</label>`;
+        })
+        .join("");
+      return `<div class="centres-groupe" data-marque="${g.marque}"><span class="centres-titre">${g.titre}</span><div class="centres-cases">${cases}</div></div>`;
+    })
+    .join("");
 }
 
 // Icônes œil (ligne fine) et activation du bouton afficher/masquer le mot de passe.
@@ -37,8 +62,7 @@ function marqueActuelle() {
   try { return localStorage.getItem("pe_marque") === "laser" ? "laser" : "smile"; } catch (e) { return "smile"; }
 }
 function logoHTML(m) {
-  const d = MARQUES[m];
-  return '<span class="pastille">' + d.lettre + '</span><span><b>' + d.nom + '</b> World</span>';
+  return '<img src="logo-' + m + '.png" alt="' + MARQUES[m].nom + ' World" class="logo-img">';
 }
 function appliquerMarque(m) {
   document.body.dataset.marque = m;

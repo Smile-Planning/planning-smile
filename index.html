@@ -6,15 +6,22 @@
 <title>Planning Événements — Smile World</title>
 <meta name="description" content="Transforme l'export des réservations GoKarts en planning imprimable de la journée. Tout reste dans votre navigateur.">
 <style>
-:root{
-  --jaune:#ffc31e; --noir:#18182d; --fond:#efeef3; --trait:#d9d7e0;
-  --doux:#6a6a80; --vert:#2f7d4a;
+:root, body[data-marque="smile"]{
+  --jaune:#ffc31e; --accent-txt:#18182d; --noir:#18182d; --fond:#efeef3; --trait:#d9d7e0;
+  --doux:#6a6a80; --vert:#2f7d4a; --surface:#ffffff; --champ:#ffffff;
+}
+/* Laser World : charte sombre bleue de l'habillage de l'appli (le planning
+   imprimable, dans l'iframe, reste clair pour l'impression). */
+body[data-marque="laser"]{
+  --jaune:#70a7f9; --accent-txt:#081020; --noir:#eaf0ff; --fond:#0a0e18; --trait:#2b3358;
+  --doux:#9aa3cc; --vert:#49c17a; --surface:#161b30; --champ:#0e1426;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{
   font-family:"Poppins","Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;
   background:var(--fond); color:var(--noir); display:flex; flex-direction:column; min-height:100%;
+  transition:background .35s ease, color .35s ease;
 }
 button{font-family:inherit}
 a{color:inherit}
@@ -22,7 +29,7 @@ a{color:inherit}
 /* En-tête */
 header{
   display:flex; align-items:center; gap:16px; flex-wrap:wrap;
-  padding:12px 20px; background:#fff; border-bottom:3px solid var(--noir);
+  padding:12px 20px; background:var(--surface); border-bottom:3px solid var(--jaune); transition:background .35s, border-color .35s;
 }
 .logo{display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px; white-space:nowrap; border:none; background:none; color:inherit; font-family:inherit; cursor:pointer; padding:0}
 .logo .pastille{
@@ -33,13 +40,32 @@ header .outils{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margi
 .champ{display:flex; align-items:center; gap:7px; font-size:13px; font-weight:600; color:var(--doux)}
 select, .bouton{
   font-size:14px; font-weight:700; color:var(--noir);
-  border:3px solid var(--noir); border-radius:999px; background:#fff;
+  border:3px solid var(--noir); border-radius:999px; background:var(--surface); transition:background .3s, color .3s, border-color .3s;
   padding:7px 14px; cursor:pointer;
 }
-.bouton.primaire{background:var(--jaune)}
+.bouton.primaire{background:var(--jaune); color:var(--accent-txt)}
 .bouton:disabled{opacity:.4; cursor:default}
 select{padding:7px 12px}
 .badge{font-size:12px; font-weight:700; color:var(--vert)}
+/* Logo de marque + interrupteur Smile / Laser (mêmes styles que les pages d'accès) */
+.logo-img{height:34px; width:auto; display:block}
+.bascule{
+  position:relative; width:138px; height:38px; border-radius:999px;
+  background:var(--champ); border:2px solid var(--trait); cursor:pointer;
+  display:flex; align-items:center; padding:3px; flex:none; transition:background .35s, border-color .35s;
+}
+.bascule .curseur{
+  position:absolute; top:3px; left:3px; width:calc(50% - 3px); height:calc(100% - 6px);
+  background:var(--jaune); border-radius:999px;
+  transition:left .32s cubic-bezier(.4,1.3,.5,1), background .35s; box-shadow:0 2px 8px rgba(0,0,0,.25);
+}
+body[data-marque="laser"] .bascule .curseur{left:50%}
+.bascule .cote{
+  flex:1; display:flex; align-items:center; justify-content:center; gap:4px;
+  font-size:11px; font-weight:800; z-index:2; color:var(--doux); transition:color .3s; white-space:nowrap;
+}
+.bascule .cote svg{width:13px; height:13px}
+.bascule .cote.on{color:var(--accent-txt)}
 
 /* Zone centrale */
 main{flex:1; position:relative; display:flex; flex-direction:column}
@@ -50,7 +76,7 @@ main{flex:1; position:relative; display:flex; flex-direction:column}
 #accueil h1{font-size:30px; margin:0; max-width:680px}
 #accueil p{margin:0; max-width:620px; color:var(--doux); font-size:16px; line-height:1.5}
 #depot{
-  width:min(620px,92vw); margin-top:8px; padding:40px 24px; background:#fff;
+  width:min(620px,92vw); margin-top:8px; padding:40px 24px; background:var(--surface);
   border:3px dashed var(--noir); border-radius:22px; cursor:pointer;
   transition:background .15s, transform .15s;
 }
@@ -85,7 +111,7 @@ footer{padding:10px 20px; font-size:12px; color:var(--doux); text-align:center; 
 /* Éditeur « Centres et salles » */
 #voile{position:fixed; inset:0; background:rgba(24,24,45,.45); display:none; z-index:20; align-items:flex-start; justify-content:center; overflow:auto; padding:30px 16px}
 #voile.ouvert{display:flex}
-#editeur{background:#fff; border:3px solid var(--noir); border-radius:22px; width:min(760px,96vw); box-shadow:8px 8px 0 rgba(24,24,45,.25)}
+#editeur{background:var(--surface); border:3px solid var(--noir); border-radius:22px; width:min(760px,96vw); box-shadow:8px 8px 0 rgba(24,24,45,.25)}
 .ed-tete{display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:3px solid var(--noir); flex-wrap:wrap}
 .ed-tete h2{margin:0; font-size:20px}
 .ed-tete .fermer{margin-left:auto; border:none; background:none; font-size:24px; cursor:pointer; line-height:1; color:var(--noir)}
@@ -98,7 +124,7 @@ table.salles td{padding:4px 6px; border-top:1px solid var(--trait); vertical-ali
 table.salles input[type=text]{width:100%; border:2px solid var(--trait); border-radius:8px; padding:6px 8px; font:inherit}
 table.salles input[type=number]{width:62px; border:2px solid var(--trait); border-radius:8px; padding:6px 6px; font:inherit}
 table.salles input[type=color]{width:34px; height:30px; border:2px solid var(--trait); border-radius:8px; padding:0; background:none; cursor:pointer}
-table.salles .mini{border:2px solid var(--noir); background:#fff; border-radius:8px; width:30px; height:30px; cursor:pointer; font-size:14px; line-height:1}
+table.salles .mini{border:2px solid var(--noir); background:var(--surface); border-radius:8px; width:30px; height:30px; cursor:pointer; font-size:14px; line-height:1}
 table.salles .mini:disabled{opacity:.3; cursor:default}
 table.salles .sup{border-color:#d62828; color:#d62828}
 .ed-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; align-items:center}
@@ -110,6 +136,7 @@ table.salles .sup{border-color:#d62828; color:#d62828}
 <header>
   <button class="logo" id="logo" title="Revenir à l'import d'un fichier"><span class="pastille">📅</span> Planning Événements</button>
   <div class="outils" id="controles">
+    <div class="bascule" id="bascule-marque"></div>
     <label class="champ">Centre
       <select id="centre"><option value="">Automatique (détecté)</option></select>
     </label>
@@ -176,7 +203,7 @@ table.salles .sup{border-color:#d62828; color:#d62828}
 <input type="file" id="fichier" accept=".pdf,.csv,.xlsx,.tsv,.txt" class="cache">
 <script src="wasm_exec.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="acces.js?v=a14a7ac9"></script>
+<script src="acces.js?v=e2447109"></script>
 <script>
 const $ = s => document.querySelector(s);
 let pret = false, dernier = null; // dernier = {nom, octets}
@@ -207,7 +234,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.84abb7b600.wasm.gz';
+const WASM_FICHIER = 'planning.db420e4513.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
@@ -250,6 +277,15 @@ async function demarrer(){
     if(utilisateurCourant && !utilisateurCourant.is_admin){
       CONFIG.centres = (CONFIG.centres || []).filter(c => (utilisateurCourant.centres || []).includes(c.id));
     }
+    // Marque de départ : préférence enregistrée, sinon celle des centres attribués.
+    try{
+      if(!localStorage.getItem('pe_marque')){
+        const ms = [...new Set((CONFIG.centres || []).map(c => c.marque || 'smile'))];
+        if(ms.length === 1) localStorage.setItem('pe_marque', ms[0]);
+      }
+    }catch(e){}
+    document.addEventListener('marque', remplirCentres); // re-filtre les centres au changement de marque
+    activerBascule();   // applique la charte + câble l'interrupteur Smile/Laser
     remplirCentres();
     $('#version').textContent = (typeof planningVersion!=='undefined') ? 'v'+planningVersion : '';
   }catch(e){
@@ -258,10 +294,18 @@ async function demarrer(){
   charge(false);
 }
 
+// Marque d'un centre (défaut : smile).
+function marqueDuCentre(id){
+  const c = (CONFIG.centres || []).find(c => c.id === id);
+  return (c && c.marque) ? c.marque : 'smile';
+}
+
+// Le menu « Centre » ne montre que les centres de la marque active (Smile ou Laser).
 function remplirCentres(){
-  const sel = $('#centre'), choisi = sel.value;
+  const sel = $('#centre'), choisi = sel.value, m = marqueActuelle();
   sel.innerHTML = '<option value="">Automatique (détecté)</option>';
   for(const c of CONFIG.centres){
+    if((c.marque || 'smile') !== m) continue;
     const n = (c.salles || []).length;
     const o = document.createElement('option');
     o.value = c.id;
@@ -281,8 +325,12 @@ function generer(){
     try{
       const r = planningGenerer(dernier.nom, dernier.octets, $('#centre').value, $('#date').value || '', centresJSON());
       if(r.erreur){ erreur(r.erreur); charge(false); return; }
-      // Centre détecté : refléter dans le menu si l'opérateur n'a rien choisi.
-      if(!$('#centre').value && r.centre) $('#centre').value = r.centre;
+      // Centre détecté : aligner la marque puis refléter dans le menu si rien n'est choisi.
+      if(!$('#centre').value && r.centre){
+        const md = marqueDuCentre(r.centre);
+        if(md !== marqueActuelle()) appliquerMarque(md); // re-filtre le menu via l'événement « marque »
+        $('#centre').value = r.centre;
+      }
       remplirDates(r.dates, r.date);
       const f = $('#planning');
       f.srcdoc = r.html;
