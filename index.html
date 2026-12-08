@@ -237,7 +237,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.3ce6cfb603.wasm.gz';
+const WASM_FICHIER = 'planning.352aa1e4e1.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
@@ -328,18 +328,27 @@ function generer(){
     try{
       const r = planningGenerer(dernier.nom, dernier.octets, $('#centre').value, $('#date').value || '', centresJSON());
       if(r.erreur){ erreur(r.erreur); charge(false); return; }
-      // Un utilisateur non-admin ne peut importer que les fichiers de ses centres.
-      // Si le centre reconnu dans le fichier ne lui est pas attribué, on n'importe pas.
-      if(utilisateurCourant && !utilisateurCourant.is_admin && r.centre_detecte
-         && !(utilisateurCourant.centres || []).includes(r.centre_detecte)){
-        const nomC = r.centre_detecte_nom || r.centre_detecte;
-        erreur('Ce fichier concerne « ' + nomC + ' », qui ne fait pas partie de vos centres. Import annulé.');
-        $('#planning').style.display = 'none';
-        $('#accueil').style.display = '';
-        $('#rejouer').disabled = true;
-        dernier = null; // on ne garde pas le fichier refusé
-        charge(false);
-        return;
+      // Un utilisateur non-admin ne peut importer que les fichiers de ses centres :
+      // le centre doit être reconnu dans le fichier ET faire partie de ses centres.
+      if(utilisateurCourant && !utilisateurCourant.is_admin){
+        const autorises = utilisateurCourant.centres || [];
+        let refus = '';
+        if(!r.centre_detecte){
+          refus = "Le centre de ce fichier n'a pas pu être reconnu : il n'a pas été importé. "
+                + "Vérifiez qu'il s'agit bien d'un export de l'un de vos centres.";
+        } else if(!autorises.includes(r.centre_detecte)){
+          refus = 'Ce fichier concerne « ' + (r.centre_detecte_nom || r.centre_detecte)
+                + ' », qui ne fait pas partie de vos centres. Import annulé.';
+        }
+        if(refus){
+          erreur(refus);
+          $('#planning').style.display = 'none';
+          $('#accueil').style.display = '';
+          $('#rejouer').disabled = true;
+          dernier = null; // on ne garde pas le fichier refusé
+          charge(false);
+          return;
+        }
       }
       // Centre détecté : aligner la marque puis refléter dans le menu si rien n'est choisi.
       if(!$('#centre').value && r.centre){
