@@ -256,7 +256,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.09ff90f156.wasm.gz';
+const WASM_FICHIER = 'planning.54e778ecdb.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
@@ -299,15 +299,23 @@ async function demarrer(){
     if(utilisateurCourant && !utilisateurCourant.is_admin){
       CONFIG.centres = (CONFIG.centres || []).filter(c => (utilisateurCourant.centres || []).includes(c.id));
     }
-    // Marque de départ : préférence enregistrée, sinon celle des centres attribués.
+    // Marques auxquelles l'utilisateur a accès (d'après ses centres). Un admin a les deux.
+    const marquesUtil = [...new Set((CONFIG.centres || []).map(c => c.marque || 'smile'))];
+    const estAdmin = !!(utilisateurCourant && utilisateurCourant.is_admin);
+    // Un utilisateur sans les deux marques est verrouillé sur la sienne : il ne peut pas
+    // passer de Laser World à Smile World (ni l'inverse).
+    const peutBasculer = estAdmin || marquesUtil.length > 1;
     try{
-      if(!localStorage.getItem('pe_marque')){
-        const ms = [...new Set((CONFIG.centres || []).map(c => c.marque || 'smile'))];
-        if(ms.length === 1) localStorage.setItem('pe_marque', ms[0]);
-      }
+      if(!peutBasculer && marquesUtil.length === 1) localStorage.setItem('pe_marque', marquesUtil[0]);
+      else if(!localStorage.getItem('pe_marque') && marquesUtil.length === 1) localStorage.setItem('pe_marque', marquesUtil[0]);
     }catch(e){}
     document.addEventListener('marque', remplirCentres); // re-filtre les centres au changement de marque
     activerBascule();   // applique la charte + câble l'interrupteur Smile/Laser
+    if(!peutBasculer){
+      // Interrupteur masqué : l'utilisateur ne gère qu'une seule catégorie (Smile OU Laser)
+      // et ne peut donc pas passer de Laser World à Smile World (ni l'inverse).
+      document.querySelectorAll('.bascule').forEach(b => { b.style.display = 'none'; });
+    }
     remplirCentres();
   }catch(e){
     erreur('Impossible de charger l\'application : ' + e.message);
