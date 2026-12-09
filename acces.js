@@ -50,6 +50,65 @@ function casesCentres(coches = [], editable = true) {
     .join("");
 }
 
+// Sélecteur en deux temps pour la page de demande : on choisit d'abord une MARQUE
+// (carte Smile World / Laser World), puis un menu déroulant animé révèle les centres
+// de cette marque à cocher. Les cases restent des <input type=checkbox> dans #centres.
+function selecteurCentres(coches = []) {
+  const dispo = CENTRES.filter((c) => !/bientôt/i.test(c.nom));
+  const groupes = [
+    { marque: "smile", titre: "Smile World", acc: "#ffc31e" },
+    { marque: "laser", titre: "Laser World", acc: "#70a7f9" },
+  ];
+  const blocs = groupes
+    .map((g) => {
+      const liste = dispo.filter((c) => (c.marque || "smile") === g.marque);
+      if (!liste.length) return "";
+      const n = liste.filter((c) => coches.includes(c.id)).length;
+      const cases = liste
+        .map((c) => {
+          const ok = coches.includes(c.id);
+          return `<label class="centre-opt ${ok ? "coche" : ""}"><input type="checkbox" value="${c.id}" ${ok ? "checked" : ""}><span class="co-nom">${c.nom}</span></label>`;
+        })
+        .join("");
+      return `<div class="marque-bloc ${n ? "rempli ouvert" : ""}" data-m="${g.marque}" style="--acc:${g.acc}">
+        <button type="button" class="marque-carte" aria-expanded="${n ? "true" : "false"}">
+          <span class="marque-pastille"></span>
+          <span class="marque-nom">${g.titre}</span>
+          <span class="marque-badge" ${n ? "" : "hidden"}>${n}</span>
+          <span class="marque-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="marque-centres"><div class="marque-centres-in">${cases}</div></div>
+      </div>`;
+    })
+    .join("");
+  return `<div class="marques">${blocs}</div>`;
+}
+
+// Branche le sélecteur de marques/centres sur un conteneur (#centres) : ouverture/
+// fermeture animée des marques et mise à jour des badges au cochage.
+function brancherSelecteurCentres(hote) {
+  const majBadge = (bloc) => {
+    const n = bloc.querySelectorAll('input:checked').length;
+    const badge = bloc.querySelector('.marque-badge');
+    badge.textContent = n;
+    badge.hidden = n === 0;
+    bloc.classList.toggle('rempli', n > 0);
+  };
+  hote.addEventListener('click', (e) => {
+    const carte = e.target.closest('.marque-carte');
+    if (!carte) return;
+    const bloc = carte.closest('.marque-bloc');
+    const ouvert = bloc.classList.toggle('ouvert');
+    carte.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+  });
+  hote.addEventListener('change', (e) => {
+    const opt = e.target.closest('.centre-opt');
+    if (!opt) return;
+    opt.classList.toggle('coche', e.target.checked);
+    majBadge(opt.closest('.marque-bloc'));
+  });
+}
+
 // Icônes œil (ligne fine) et activation du bouton afficher/masquer le mot de passe.
 const SVG_OEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
 const SVG_OEIL_BARRE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';

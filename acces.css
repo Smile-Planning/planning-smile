@@ -96,6 +96,53 @@ input:focus, select:focus { outline: none; border-color: var(--noir); }
 .centres-cases { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .centre-case[data-marque="laser"].coche { border-color: #70a7f9; }
 
+/* Sélecteur « marque d'abord, puis menu déroulant des centres » (page de demande) */
+.marques { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+.marque-bloc { --acc: var(--jaune); }
+.marque-carte {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 16px 18px; border: 2px solid var(--trait); border-radius: 16px;
+  background: var(--champ); color: var(--noir); cursor: pointer; font: inherit;
+  font-weight: 800; font-size: 17px; text-align: left;
+  transition: border-color .25s, box-shadow .25s, background .25s;
+}
+.marque-carte:hover { border-color: var(--acc); }
+.marque-bloc.rempli .marque-carte { border-color: var(--acc); }
+.marque-bloc.ouvert .marque-carte { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 30%, transparent); }
+.marque-pastille {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--acc);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 22%, transparent); flex: none;
+}
+.marque-nom { flex: 1; }
+.marque-badge {
+  min-width: 24px; height: 24px; padding: 0 8px; border-radius: 12px;
+  background: var(--acc); color: #10131f; font-size: 13px; font-weight: 800;
+  display: grid; place-items: center; flex: none;
+}
+.marque-badge[hidden] { display: none; }
+.marque-chevron {
+  width: 9px; height: 9px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;
+  transform: rotate(45deg); transition: transform .3s ease; opacity: .7; flex: none; margin-top: -3px;
+}
+.marque-bloc.ouvert .marque-chevron { transform: rotate(-135deg); margin-top: 3px; }
+/* panneau déroulant : animation de hauteur fluide (0fr → 1fr) + fondu */
+.marque-centres { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s ease; }
+.marque-bloc.ouvert .marque-centres { grid-template-rows: 1fr; }
+.marque-centres-in {
+  min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px;
+  opacity: 0; transform: translateY(-6px); transition: opacity .28s ease .04s, transform .28s ease .04s, padding .28s ease;
+}
+.marque-bloc.ouvert .marque-centres-in { opacity: 1; transform: none; padding: 10px 2px 2px; }
+.centre-opt {
+  display: flex; align-items: center; gap: 11px; padding: 12px 14px;
+  border: 2px solid var(--trait); border-radius: 12px; background: var(--champ);
+  cursor: pointer; font-weight: 600; font-size: 14px; transition: border-color .2s, background .2s;
+}
+.centre-opt:hover { border-color: var(--acc); }
+.centre-opt input { width: 18px; height: 18px; accent-color: var(--acc); flex: none; }
+.centre-opt.coche { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 13%, var(--champ)); }
+@media (max-width: 520px) { .marques { gap: 10px; } }
+
 /* Dashboard admin */
 .admin-page { max-width: 1000px; margin: 0 auto; padding: 24px 20px 60px; }
 .admin-page h1 { font-size: 26px; margin: 0 0 4px; }

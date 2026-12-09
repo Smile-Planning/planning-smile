@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demander un accès — Planning Événements</title>
-<link rel="stylesheet" href="acces.css?v=132492bc">
+<link rel="stylesheet" href="acces.css?v=06d79049">
 </head>
 <body>
 <div class="barre">
@@ -39,7 +39,7 @@
     <div class="force-txt" id="match-txt"></div>
 
     <label>Centres souhaités</label>
-    <div class="centres-grille" id="centres"></div>
+    <div id="centres"></div>
 
     <button class="bouton primaire plein" id="btn" type="submit">Envoyer ma demande</button>
     <div id="msg"></div>
@@ -49,16 +49,14 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="acces.js?v=132492bc"></script>
+<script src="acces.js?v=06d79049"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
 
-// Cases à cocher des centres, regroupées par marque (on masque les centres « bientôt »).
-$('#centres').innerHTML = casesCentres([], true);
-$('#centres').addEventListener('change', (e) => {
-  e.target.closest('.centre-case').classList.toggle('coche', e.target.checked);
-});
+// Sélection en deux temps : marque d'abord, puis menu déroulant animé des centres.
+$('#centres').innerHTML = selecteurCentres([]);
+brancherSelecteurCentres($('#centres'));
 
 activerOeils();
 activerBascule();
