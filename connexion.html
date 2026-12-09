@@ -44,8 +44,31 @@ function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message $
 activerOeils();
 activerBascule();
 
-// Déjà connecté ? on redirige directement.
+// Retour depuis l'email de confirmation d'inscription (?confirme=1 ajouté par la
+// page de demande). Supabase confirme l'adresse côté serveur en ouvrant le lien ;
+// ici on affiche la confirmation et on laisse l'utilisateur se connecter.
+const params = new URLSearchParams(location.search);
+const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+const confirme = params.get('confirme') === '1';
+const erreurLien = hp.get('error_description') || hp.get('error');
+
 (async () => {
+  if (confirme || erreurLien) {
+    if (erreurLien) {
+      message(decodeURIComponent(erreurLien).replace(/\+/g, ' ') +
+        " — le lien de confirmation a peut-être expiré. Refaites une demande ou réessayez.", 'erreur');
+    } else {
+      // On laisse Supabase traiter le lien puis on repart d'une session propre :
+      // l'utilisateur se connecte normalement une fois son accès validé par un admin.
+      await sb.auth.getSession();
+      await sb.auth.signOut();
+      message("Adresse confirmée ✓ Connectez-vous ci-dessous (dès que votre accès a été validé par un administrateur).", 'ok');
+      $('#email').value = params.get('email') || '';
+    }
+    history.replaceState(null, '', location.pathname); // nettoie l'URL
+    return;
+  }
+  // Déjà connecté ? on redirige directement.
   const p = await monProfil();
   if (p) location.href = p.is_admin ? 'admin.html' : 'index.html';
 })();
