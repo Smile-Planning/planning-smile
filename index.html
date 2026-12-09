@@ -125,6 +125,7 @@ iframe#planning{flex:1; width:100%; border:0; background:#fff; display:none}
 #erreur.visible{display:block}
 
 footer{padding:10px 20px; font-size:12px; color:var(--doux); text-align:center; border-top:1px solid var(--trait)}
+footer .build{opacity:.6; font-variant-numeric:tabular-nums; white-space:nowrap}
 .cache{display:none !important}
 
 /* Éditeur « Centres et salles » */
@@ -191,6 +192,7 @@ table.salles .sup{border-color:#d62828; color:#d62828}
 
 <footer>
   Planning Événements · tout le calcul se fait sur votre ordinateur, dans le navigateur.
+  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-09 (0574544a80)</span>
 </footer>
 
 <!-- Éditeur « Centres et salles » -->
@@ -259,7 +261,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.aaf526b79c.wasm.gz';
+const WASM_FICHIER = 'planning.0574544a80.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
