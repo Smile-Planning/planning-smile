@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administration — Planning Événements</title>
-<link rel="stylesheet" href="acces.css?v=06d79049">
+<link rel="stylesheet" href="acces.css?v=20f758c8">
 </head>
 <body>
 <div class="barre">
@@ -25,13 +25,15 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="acces.js?v=06d79049"></script>
+<script src="acces.js?v=20f758c8"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 let profils = [];
 let ongletActif = "en_attente";
+let ouvertId = null;          // profil déplié (un seul à la fois)
 
 activerBascule(); // interrupteur de marque + charte graphique
+brancherSelecteurCentres($('#liste')); // marques → centres (menus déroulants)
 
 (async () => {
   const moi = await monProfil();
@@ -49,14 +51,32 @@ activerBascule(); // interrupteur de marque + charte graphique
 
 async function charger() {
   const { data, error } = await sb.from("profils").select("*").order("cree_le", { ascending: false });
-  if (error) { $('#liste').innerHTML = '<div class="vide">Erreur de chargement : ' + error.message + '</div>'; return; }
+  if (error) { $('#liste').innerHTML = '<div class="vide">Erreur de chargement : ' + echapper(error.message) + '</div>'; return; }
   profils = data || [];
   rendre();
+}
+
+function echapper(t) {
+  return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 function statutReel(p) {
   if (p.statut === "actif" && p.acces_expire_le && new Date(p.acces_expire_le) <= new Date()) return "expire";
   return p.statut;
+}
+
+function initiales(p) {
+  const mots = String(p.nom || p.email || "?").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  return ((mots[0] || "?")[0] + (mots[1] ? mots[1][0] : "")).toUpperCase();
+}
+
+// Petites pastilles de centres (2 max, puis « +N »), couleur de la marque.
+function pastilles(ids) {
+  if (!ids || !ids.length) return '<span class="resume-vide">Aucun centre</span>';
+  const couleur = (id) => (CENTRES.find((c) => c.id === id)?.marque === "laser" ? "#70a7f9" : "#ffc31e");
+  const court = (id) => nomCentre(id).replace(/^(Paris( 15)?|Laser World) – /, "");
+  const vus = ids.slice(0, 2).map((id) => `<span class="puce" style="--acc:${couleur(id)}">${echapper(court(id))}</span>`).join("");
+  return vus + (ids.length > 2 ? `<span class="puce plus">+${ids.length - 2}</span>` : "");
 }
 
 function rendre() {
@@ -84,48 +104,74 @@ function carte(p) {
   const sr = statutReel(p);
   const etiq = { en_attente: ["attente", "En attente"], actif: ["actif", "Actif"], refuse: ["refuse", "Refusé"], expire: ["expire", "Expiré"] }[sr];
   const coches = sr === "en_attente" ? p.centres_demandes : p.centres;
-  const cases = casesCentres(coches, true);
+  const ouvert = p.id === ouvertId;
 
-  let detail = "Demandé le " + dateFr(p.cree_le);
-  if (sr === "actif") {
+  // Résumé visible quand le profil est replié
+  let temps = "";
+  if (p.is_admin) temps = "Accès complet";
+  else if (sr === "actif") {
     const jr = joursRestants(p.acces_expire_le);
-    detail += p.acces_expire_le ? ` · expire le ${dateFr(p.acces_expire_le)} (${jr} j restants)` : " · accès illimité";
-  }
-  if (sr === "en_attente" && p.centres_demandes.length) {
-    detail += " · souhaités : " + p.centres_demandes.map(nomCentre).join(", ");
-  }
+    temps = p.acces_expire_le ? `${jr} j restant${jr > 1 ? "s" : ""}` : "Illimité";
+  } else temps = "Le " + dateFr(p.cree_le);
 
-  const dureeDefaut = sr === "actif" && p.acces_expire_le ? Math.max(joursRestants(p.acces_expire_le), 0) : 90;
+  // Détail visible une fois déplié
+  let detail = "Demandé le " + dateFr(p.cree_le);
+  if (sr === "actif") detail += p.acces_expire_le ? ` · expire le ${dateFr(p.acces_expire_le)}` : " · accès illimité";
+  if (sr === "en_attente") detail += " · centres souhaités pré-cochés ci-dessous";
+
+  const dureeDefaut = sr === "actif" && p.acces_expire_le ? Math.max(joursRestants(p.acces_expire_le), 0) : (sr === "actif" ? 0 : 90);
   const principal = sr === "en_attente" ? "Accepter" : (sr === "actif" ? "Enregistrer" : "Activer");
 
-  return `<div class="profil-carte" data-id="${p.id}">
-    <div class="ligne-haut">
-      <span class="nom">${p.nom || "(sans nom)"}</span>
-      <span class="email">${p.email}</span>
+  const corps = p.is_admin
+    ? `<div class="detail">Administrateur : accès à tous les centres, rien à régler.</div>`
+    : `<div class="detail">${detail}</div>
+       <div class="profil-centres">${selecteurCentres(coches || [], { ouvrir: false })}</div>
+       <div class="actions">
+         <span class="duree">Durée <input type="number" class="jours" value="${dureeDefaut}" min="0"> jours <small>(0 = illimité)</small></span>
+         <span class="espace"></span>
+         <button class="bouton rouge petit" data-action="refuser">${sr === 'actif' ? 'Révoquer' : 'Refuser'}</button>
+         <button class="bouton vert petit" data-action="activer">${principal}</button>
+       </div>`;
+
+  return `<div class="profil-carte ${ouvert ? 'ouvert' : ''}" data-id="${p.id}">
+    <button type="button" class="profil-tete" aria-expanded="${ouvert}">
+      <span class="avatar">${echapper(initiales(p))}</span>
+      <span class="ident">
+        <span class="nom">${echapper(p.nom || "(sans nom)")}</span>
+        <span class="email">${echapper(p.email)}</span>
+      </span>
+      <span class="resume">${p.is_admin ? '' : pastilles(coches)}</span>
+      <span class="temps">${temps}</span>
       <span class="etiquette ${etiq[0]}">${etiq[1]}</span>
-      ${p.is_admin ? '<span class="etiquette actif">Admin</span>' : ''}
-    </div>
-    <div class="detail">${detail}</div>
-    ${p.is_admin ? '' : `<div class="centres-grille edit-centres">${cases}</div>
-    <div class="actions">
-      <span class="duree">Durée : <input type="number" class="jours" value="${dureeDefaut}" min="0"> jours (0 = illimité)</span>
-      <button class="bouton vert petit" data-action="activer">${principal}</button>
-      <button class="bouton rouge petit" data-action="refuser">${sr === 'actif' ? 'Révoquer' : 'Refuser'}</button>
-    </div>`}
+      ${p.is_admin ? '<span class="etiquette admin">Admin</span>' : ''}
+      <span class="chevron" aria-hidden="true"></span>
+    </button>
+    <div class="profil-corps"><div class="profil-corps-in"><div class="profil-corps-pad">${corps}</div></div></div>
   </div>`;
 }
 
 // Interactions
 $('#onglets').addEventListener('click', (e) => {
   const b = e.target.closest('[data-onglet]');
-  if (b) { ongletActif = b.dataset.onglet; rendre(); }
-});
-
-$('#liste').addEventListener('change', (e) => {
-  if (e.target.matches('.edit-centres input')) e.target.closest('.centre-case').classList.toggle('coche', e.target.checked);
+  if (b) { ongletActif = b.dataset.onglet; ouvertId = null; rendre(); }
 });
 
 $('#liste').addEventListener('click', async (e) => {
+  // Déplier / replier un profil (un seul ouvert à la fois)
+  const tete = e.target.closest('.profil-tete');
+  if (tete) {
+    const carte = tete.closest('.profil-carte');
+    const ouvrir = !carte.classList.contains('ouvert');
+    document.querySelectorAll('.profil-carte.ouvert').forEach((c) => {
+      c.classList.remove('ouvert');
+      c.querySelector('.profil-tete').setAttribute('aria-expanded', 'false');
+    });
+    carte.classList.toggle('ouvert', ouvrir);
+    tete.setAttribute('aria-expanded', String(ouvrir));
+    ouvertId = ouvrir ? carte.dataset.id : null;
+    return;
+  }
+
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const carte = btn.closest('.profil-carte');
@@ -134,11 +180,12 @@ $('#liste').addEventListener('click', async (e) => {
 
   if (btn.dataset.action === "refuser") {
     await sb.from("profils").update({ statut: "refuse" }).eq("id", id);
+    ouvertId = null;
     await charger();
     return;
   }
-  // Activer / Enregistrer
-  const centres = [...carte.querySelectorAll('.edit-centres input:checked')].map((i) => i.value);
+  // Accepter / Enregistrer / Activer
+  const centres = [...carte.querySelectorAll('.profil-centres input:checked')].map((i) => i.value);
   if (!centres.length) { alert("Sélectionnez au moins un centre."); btn.disabled = false; return; }
   const jours = parseInt(carte.querySelector('.jours').value, 10) || 0;
   const expire = jours > 0 ? new Date(Date.now() + jours * 86400000).toISOString() : null;

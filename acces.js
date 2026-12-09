@@ -53,7 +53,8 @@ function casesCentres(coches = [], editable = true) {
 // Sélecteur en deux temps pour la page de demande : on choisit d'abord une MARQUE
 // (carte Smile World / Laser World), puis un menu déroulant animé révèle les centres
 // de cette marque à cocher. Les cases restent des <input type=checkbox> dans #centres.
-function selecteurCentres(coches = []) {
+// `ouvrir` : déplie d'office les marques qui ont déjà des centres cochés.
+function selecteurCentres(coches = [], { ouvrir = true } = {}) {
   const dispo = CENTRES.filter((c) => !/bientôt/i.test(c.nom));
   const groupes = [
     { marque: "smile", titre: "Smile World", acc: "#ffc31e" },
@@ -70,8 +71,9 @@ function selecteurCentres(coches = []) {
           return `<label class="centre-opt ${ok ? "coche" : ""}"><input type="checkbox" value="${c.id}" ${ok ? "checked" : ""}><span class="co-nom">${c.nom}</span></label>`;
         })
         .join("");
-      return `<div class="marque-bloc ${n ? "rempli ouvert" : ""}" data-m="${g.marque}" style="--acc:${g.acc}">
-        <button type="button" class="marque-carte" aria-expanded="${n ? "true" : "false"}">
+      const ouvert = n > 0 && ouvrir;
+      return `<div class="marque-bloc ${n ? "rempli" : ""} ${ouvert ? "ouvert" : ""}" data-m="${g.marque}" style="--acc:${g.acc}">
+        <button type="button" class="marque-carte" aria-expanded="${ouvert ? "true" : "false"}">
           <span class="marque-pastille"></span>
           <span class="marque-nom">${g.titre}</span>
           <span class="marque-badge" ${n ? "" : "hidden"}>${n}</span>
