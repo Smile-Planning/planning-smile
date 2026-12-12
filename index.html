@@ -129,9 +129,9 @@ footer .build{opacity:.6; font-variant-numeric:tabular-nums; white-space:nowrap}
 .cache{display:none !important}
 
 /* Éditeur « Centres et salles » */
-#voile{position:fixed; inset:0; background:rgba(24,24,45,.45); display:none; z-index:20; align-items:flex-start; justify-content:center; overflow:auto; padding:30px 16px}
-#voile.ouvert{display:flex}
-#editeur{background:var(--surface); border:3px solid var(--noir); border-radius:22px; width:min(760px,96vw); box-shadow:8px 8px 0 rgba(24,24,45,.25)}
+#voile,#voile-tables{position:fixed; inset:0; background:rgba(24,24,45,.45); display:none; z-index:20; align-items:flex-start; justify-content:center; overflow:auto; padding:30px 16px}
+#voile.ouvert,#voile-tables.ouvert{display:flex}
+#editeur,#editeur-tables{background:var(--surface); border:3px solid var(--noir); border-radius:22px; width:min(760px,96vw); box-shadow:8px 8px 0 rgba(24,24,45,.25)}
 .ed-tete{display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:3px solid var(--noir); flex-wrap:wrap}
 .ed-tete h2{margin:0; font-size:20px}
 .ed-tete .fermer{margin-left:auto; border:none; background:none; font-size:24px; cursor:pointer; line-height:1; color:var(--noir)}
@@ -150,6 +150,11 @@ table.salles .sup{border-color:#d62828; color:#d62828}
 .ed-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; align-items:center}
 .ed-actions .reset{margin-right:auto; border:none; background:none; color:var(--doux); text-decoration:underline; cursor:pointer; font:inherit}
 .vide-salles{color:var(--doux); font-size:14px; padding:10px 0}
+#editeur-tables{width:min(820px,96vw)}
+table.salles td.et-pers{white-space:nowrap; color:var(--doux); font-size:13px}
+table.salles td.et-pers input[type=number]{width:56px; margin:0 3px}
+table.salles input.et-zone{min-width:110px}
+table.salles tr.et-debut-zone td{border-top:2px solid var(--noir)}
 </style>
 </head>
 <body>
@@ -164,6 +169,7 @@ table.salles .sup{border-color:#d62828; color:#d62828}
       <select id="date"></select>
     </label>
     <button class="bouton" id="btn-salles" title="Modifier les salles de chaque centre">⚙ Salles</button>
+    <button class="bouton cache" id="btn-tables" title="Modifier les tables (réservations sans salle)">⚙ Tables</button>
     <button class="bouton" id="rejouer" disabled>Charger un autre fichier</button>
   </div>
 </header>
@@ -192,7 +198,7 @@ table.salles .sup{border-color:#d62828; color:#d62828}
 
 <footer>
   Planning Événements · tout le calcul se fait sur votre ordinateur, dans le navigateur.
-  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-11 (81a7fe0d58)</span>
+  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-12 (c4865e68d7)</span>
 </footer>
 
 <!-- Éditeur « Centres et salles » -->
@@ -224,6 +230,36 @@ table.salles .sup{border-color:#d62828; color:#d62828}
   </div>
 </div>
 
+<!-- Éditeur « Tables » (Châtillon) -->
+<div id="voile-tables">
+  <div id="editeur-tables">
+    <div class="ed-tete">
+      <h2>Tables</h2>
+      <button class="fermer" id="et-fermer" title="Fermer" aria-label="Fermer">×</button>
+    </div>
+    <div class="ed-corps">
+      <div class="ed-ligne-centre">
+        <label class="champ">Centre
+          <select id="et-centre"></select>
+        </label>
+        <p class="note">Les réservations sans salle sont placées sur la plus petite table libre prévue pour la taille du groupe. La table reste occupée 25 min après la fin. Si aucune table n'est libre, la réservation passe dans une salle libre (karaoké ou VIP).</p>
+      </div>
+      <table class="salles">
+        <thead><tr><th>Table</th><th>Zone</th><th>Personnes</th><th>Couleur</th><th></th></tr></thead>
+        <tbody id="et-tables"></tbody>
+      </table>
+      <datalist id="et-zones"></datalist>
+      <div id="et-vide" class="vide-salles cache">Aucune table. Ajoutez-en une ci-dessous.</div>
+      <div class="ed-actions">
+        <button class="reset" id="et-reset">Réinitialiser les tables</button>
+        <button class="bouton" id="et-ajouter">+ Ajouter une table</button>
+        <button class="bouton" id="et-annuler">Annuler</button>
+        <button class="bouton primaire" id="et-enregistrer">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="fichier" accept=".pdf,.csv,.xlsx,.tsv,.txt" class="cache">
 <script src="wasm_exec.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -243,6 +279,12 @@ function chargerConfig(){
     const d = planningConfig();
     CONFIG.categories = d.categories || [];
     CONFIG.centres = (perso && perso.length) ? perso : (d.centres || []);
+    // Centres enregistrés dans le navigateur avant l'arrivée des tables : tables livrées.
+    for(const c of CONFIG.centres){
+      if(c.tables !== undefined) continue;
+      const dc = (d.centres || []).find(x => x.id === c.id);
+      if(dc && dc.tables && dc.tables.length) c.tables = JSON.parse(JSON.stringify(dc.tables));
+    }
   }catch(e){ CONFIG.centres = perso || []; }
 }
 function sauverConfig(){
@@ -261,7 +303,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.81a7fe0d58.wasm.gz';
+const WASM_FICHIER = 'planning.c4865e68d7.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
@@ -347,6 +389,7 @@ function remplirCentres(){
     sel.append(o);
   }
   sel.value = choisi;
+  $('#btn-tables').classList.toggle('cache', !centresAvecTables(CONFIG.centres).length);
 }
 
 // ── Génération du planning ──
@@ -519,6 +562,91 @@ $('#ed-ajouter').addEventListener('click', ajouterSalle);
 $('#ed-reset').addEventListener('click', reinitCentre);
 $('#ed-enregistrer').addEventListener('click', enregistrerEditeur);
 $('#voile').addEventListener('click', e => { if(e.target.id==='voile') fermerEditeur(); });
+
+// ── Éditeur « Tables » (centres avec tables : Châtillon) ──
+let BROUILLON_T = [];
+const centresAvecTables = liste => (liste || []).filter(c => (c.tables || []).length && (c.marque || 'smile') === marqueActuelle());
+const attr = v => String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+function ouvrirTables(){
+  if(!CONFIG.centres.length) chargerConfig();
+  BROUILLON_T = JSON.parse(JSON.stringify(CONFIG.centres));
+  const sel = $('#et-centre'), liste = centresAvecTables(BROUILLON_T);
+  sel.innerHTML = '';
+  for(const c of liste){ const o = document.createElement('option'); o.value = c.id; o.textContent = c.nom; sel.append(o); }
+  sel.value = liste.some(c => c.id === $('#centre').value) ? $('#centre').value : (liste[0] ? liste[0].id : '');
+  rendreTables();
+  $('#voile-tables').classList.add('ouvert');
+}
+function fermerTables(){ $('#voile-tables').classList.remove('ouvert'); }
+function centreTables(){ return BROUILLON_T.find(c => c.id === $('#et-centre').value); }
+
+function rendreTables(){
+  const c = centreTables();
+  const tables = (c && c.tables) || [];
+  $('#et-zones').innerHTML = [...new Set(tables.map(t => t.zone).filter(Boolean))].map(z => '<option value="'+attr(z)+'">').join('');
+  $('#et-vide').classList.toggle('cache', tables.length > 0);
+  const tb = $('#et-tables'); tb.innerHTML = '';
+  tables.forEach((t, i) => {
+    const tr = document.createElement('tr');
+    if(i > 0 && (t.zone || '') !== (tables[i-1].zone || '')) tr.className = 'et-debut-zone';
+    tr.innerHTML =
+      '<td><input type="text" value="'+attr(t.nom)+'" data-c="nom" aria-label="Nom de la table"></td>'+
+      '<td><input type="text" class="et-zone" list="et-zones" value="'+attr(t.zone)+'" data-c="zone" aria-label="Zone"></td>'+
+      '<td class="et-pers">de<input type="number" min="0" max="500" value="'+(t.min||0)+'" data-c="min" aria-label="Personnes minimum">à<input type="number" min="0" max="500" value="'+(t.max||0)+'" data-c="max" aria-label="Personnes maximum"></td>'+
+      '<td><input type="color" value="'+attr(t.couleur||'#c9d3de')+'" data-c="couleur" aria-label="Couleur"></td>'+
+      '<td style="white-space:nowrap">'+
+        '<button class="mini" data-a="monter" '+(i===0?'disabled':'')+' title="Monter">↑</button> '+
+        '<button class="mini" data-a="descendre" '+(i===tables.length-1?'disabled':'')+' title="Descendre">↓</button> '+
+        '<button class="mini sup" data-a="supprimer" title="Supprimer">✕</button>'+
+      '</td>';
+    tr.querySelectorAll('[data-c]').forEach(inp => inp.addEventListener('input', () => {
+      const ch = inp.dataset.c;
+      t[ch] = (ch==='min' || ch==='max') ? (parseInt(inp.value,10)||0) : inp.value;
+    }));
+    tr.querySelector('[data-c=zone]').addEventListener('change', rendreTables); // regroupement des zones
+    tr.querySelector('[data-a=monter]').addEventListener('click', () => { if(i>0){ tables.splice(i-1,0,tables.splice(i,1)[0]); rendreTables(); } });
+    tr.querySelector('[data-a=descendre]').addEventListener('click', () => { if(i<tables.length-1){ tables.splice(i+1,0,tables.splice(i,1)[0]); rendreTables(); } });
+    tr.querySelector('[data-a=supprimer]').addEventListener('click', () => { tables.splice(i,1); rendreTables(); });
+    tb.append(tr);
+  });
+}
+function ajouterTable(){
+  const c = centreTables(); if(!c) return;
+  if(!c.tables) c.tables = [];
+  const der = c.tables[c.tables.length-1] || {};
+  c.tables.push({ nom:'Table '+(c.tables.length+1), zone:der.zone||'', couleur:der.couleur||'#c9d3de', min:der.min||1, max:der.max||8 });
+  rendreTables();
+  const champs = $('#et-tables').querySelectorAll('input[data-c=nom]');
+  if(champs.length) champs[champs.length-1].select();
+}
+function reinitTables(){
+  const c = centreTables(); if(!c) return;
+  if(!confirm('Remettre les tables de « '+c.nom+' » telles qu\'elles sont livrées ?')) return;
+  try{
+    const d = planningConfig().centres.find(x => x.id === c.id);
+    if(d) c.tables = JSON.parse(JSON.stringify(d.tables || []));
+  }catch(e){}
+  rendreTables();
+}
+function enregistrerTables(){
+  const c = centreTables();
+  if(c && !(c.tables || []).length){ alert('Gardez au moins une table (ou réinitialisez les tables).'); return; }
+  CONFIG.centres = BROUILLON_T;
+  sauverConfig();
+  remplirCentres();
+  fermerTables();
+  if(dernier) generer(); // recalculer le planning avec les nouvelles tables
+}
+
+$('#btn-tables').addEventListener('click', ouvrirTables);
+$('#et-fermer').addEventListener('click', fermerTables);
+$('#et-annuler').addEventListener('click', fermerTables);
+$('#et-centre').addEventListener('change', rendreTables);
+$('#et-ajouter').addEventListener('click', ajouterTable);
+$('#et-reset').addEventListener('click', reinitTables);
+$('#et-enregistrer').addEventListener('click', enregistrerTables);
+$('#voile-tables').addEventListener('click', e => { if(e.target.id==='voile-tables') fermerTables(); });
 
 // ── Portail d'accès : l'application ne démarre qu'après vérification ──
 function bandeauUtilisateur(p){
