@@ -198,7 +198,7 @@ table.salles tr.et-debut-zone td{border-top:2px solid var(--noir)}
 
 <footer>
   Planning Événements · tout le calcul se fait sur votre ordinateur, dans le navigateur.
-  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-12 (145728f9c7)</span>
+  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-12 (c7de4360eb)</span>
 </footer>
 
 <!-- Éditeur « Centres et salles » -->
@@ -267,6 +267,24 @@ table.salles tr.et-debut-zone td{border-top:2px solid var(--noir)}
 <script>
 const $ = s => document.querySelector(s);
 let pret = false, dernier = null; // dernier = {nom, octets}
+
+// Mise à jour automatique : GitHub Pages garde cette page 10 min en cache. À l'ouverture,
+// si une version plus récente est en ligne, on recharge une fois (adresse neuve = sans
+// cache). Uniquement avant tout import, pour ne jamais perdre un planning en cours.
+const VERSION_SITE = '2026-12-12 (c7de4360eb)';
+(async () => {
+  try {
+    const ici = (VERSION_SITE.match(/\(([0-9a-f]+)\)/) || [])[1];
+    if (!ici) return;
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const enLigne = ((await r.text()).match(/const VERSION_SITE = '[^']*\(([0-9a-f]+)\)'/) || [])[1];
+    if (!enLigne || enLigne === ici || dernier) return;
+    if (sessionStorage.getItem('pe_maj') === enLigne) return; // une seule tentative par version
+    sessionStorage.setItem('pe_maj', enLigne);
+    location.replace(location.pathname + '?v=' + enLigne + location.hash);
+  } catch (e) {}
+})();
 let utilisateurCourant = null; // profil de l'utilisateur connecté
 let CONFIG = { centres: [], categories: [] }; // salles éditées dans le navigateur
 const CLE_CONFIG = 'pe_config_v1';
@@ -303,7 +321,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.145728f9c7.wasm.gz';
+const WASM_FICHIER = 'planning.c7de4360eb.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
