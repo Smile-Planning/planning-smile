@@ -198,7 +198,7 @@ table.salles tr.et-debut-zone td{border-top:2px solid var(--noir)}
 
 <footer>
   Planning Événements · tout le calcul se fait sur votre ordinateur, dans le navigateur.
-  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-12 (f5f3eaede0)</span>
+  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-12 (145728f9c7)</span>
 </footer>
 
 <!-- Éditeur « Centres et salles » -->
@@ -303,7 +303,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.f5f3eaede0.wasm.gz';
+const WASM_FICHIER = 'planning.145728f9c7.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation
