@@ -164,6 +164,44 @@ function activerOeils() {
 }
 
 // Profil de l'utilisateur connecté (null si non connecté).
+// Jauge de robustesse + vérification de la confirmation d'un nouveau mot de passe.
+// Champs attendus : #mdp, #mdp2, #force-barre, #force-txt, #match-txt.
+function forceMdp(mdp) {
+  let s = 0;
+  if (mdp.length >= 6) s++;
+  if (mdp.length >= 10) s++;
+  if (/[a-z]/.test(mdp) && /[A-Z]/.test(mdp)) s++;
+  if (/\d/.test(mdp)) s++;
+  if (/[^A-Za-z0-9]/.test(mdp)) s++;
+  return Math.min(s, 4);
+}
+function activerJaugeMdp() {
+  const q = (s) => document.querySelector(s);
+  const NIVEAUX = [
+    { t: 'Trop court', c: '#d64545', w: '15%' },
+    { t: 'Faible', c: '#d64545', w: '33%' },
+    { t: 'Moyen', c: '#e8902e', w: '55%' },
+    { t: 'Bon', c: '#7cb342', w: '80%' },
+    { t: 'Fort', c: '#2f7d4a', w: '100%' },
+  ];
+  const majForce = () => {
+    const v = q('#mdp').value, barre = q('#force-barre'), txt = q('#force-txt');
+    if (!v) { barre.style.width = '0'; txt.textContent = ''; return; }
+    const n = NIVEAUX[forceMdp(v)];
+    barre.style.width = n.w; barre.style.background = n.c;
+    txt.textContent = 'Robustesse : ' + n.t; txt.style.color = n.c;
+  };
+  const majMatch = () => {
+    const a = q('#mdp').value, b = q('#mdp2').value, txt = q('#match-txt');
+    if (!b) { txt.textContent = ''; return; }
+    const ok = a === b;
+    txt.textContent = ok ? '✓ Les mots de passe correspondent' : '✗ Les mots de passe ne correspondent pas';
+    txt.style.color = ok ? '#2f7d4a' : '#d64545';
+  };
+  q('#mdp').addEventListener('input', () => { majForce(); majMatch(); });
+  q('#mdp2').addEventListener('input', majMatch);
+}
+
 async function monProfil() {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return null;

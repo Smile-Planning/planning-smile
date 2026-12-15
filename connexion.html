@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connexion — Planning Événements</title>
-<link rel="stylesheet" href="acces.css?v=20f758c8">
+<link rel="stylesheet" href="acces.css?v=59fbe22b">
 </head>
 <body>
 <div class="barre">
@@ -25,6 +25,7 @@
       <input type="password" id="mdp" required autocomplete="current-password" placeholder="••••••••">
       <button type="button" class="oeil" data-cible="mdp" aria-label="Afficher le mot de passe"></button>
     </div>
+    <div class="lien-oubli"><a href="#" id="vers-oubli">Mot de passe oublié ?</a></div>
 
     <button class="bouton primaire plein" id="btn" type="submit">Se connecter</button>
     <div id="msg"></div>
@@ -33,13 +34,57 @@
       Pas encore d'accès ? <a href="demande.html">Faire une demande</a>
     </div>
   </form>
+
+  <!-- Mot de passe oublié : envoi d'un lien de réinitialisation par email -->
+  <form class="carte" id="form-oubli" hidden>
+    <h1>Mot de passe oublié</h1>
+    <p class="sous">Entrez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+
+    <label for="email-oubli">Adresse email</label>
+    <input type="email" id="email-oubli" required autocomplete="email" placeholder="prenom@smile-world.fr">
+
+    <button class="bouton primaire plein" id="btn-oubli" type="submit">Envoyer le lien</button>
+    <div id="msg-oubli"></div>
+
+    <div class="liens"><a href="#" id="vers-connexion">← Retour à la connexion</a></div>
+  </form>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="acces.js?v=20f758c8"></script>
+<script src="acces.js?v=59fbe22b"></script>
 <script>
 const $ = (s) => document.querySelector(s);
-function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
+function message(txt, type, cible = '#msg') { $(cible).innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
+const echapper = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Bascule connexion ⇄ mot de passe oublié (l'email saisi suit d'un formulaire à l'autre)
+function modeOubli(oui) {
+  $('#form').hidden = oui;
+  $('#form-oubli').hidden = !oui;
+  if (oui) { $('#email-oubli').value = $('#email').value; $('#email-oubli').focus(); message('', '', '#msg-oubli'); }
+  else { if ($('#email-oubli').value) $('#email').value = $('#email-oubli').value; $('#email').focus(); }
+}
+$('#vers-oubli').addEventListener('click', (e) => { e.preventDefault(); modeOubli(true); });
+$('#vers-connexion').addEventListener('click', (e) => { e.preventDefault(); modeOubli(false); });
+
+$('#form-oubli').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#email-oubli').value.trim();
+  $('#btn-oubli').disabled = true; message('', '', '#msg-oubli');
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: location.href.replace(/[^/]*$/, '') + 'nouveau-mdp.html',
+  });
+  $('#btn-oubli').disabled = false;
+  if (error) {
+    const txt = /rate|limit|seconds|too many/i.test(error.message)
+      ? "Trop de demandes d'email pour le moment. Réessayez dans quelques minutes."
+      : "L'envoi a échoué (" + echapper(error.message) + "). Réessayez.";
+    message(txt, 'erreur', '#msg-oubli');
+    return;
+  }
+  // Message identique que le compte existe ou non (on ne révèle pas qui est inscrit).
+  message("Si un compte existe pour <b>" + echapper(email) + "</b>, un email vient de partir avec un lien pour choisir un nouveau mot de passe. Pensez à regarder dans les spams.", 'ok', '#msg-oubli');
+});
 
 activerOeils();
 activerBascule();
@@ -50,6 +95,12 @@ activerBascule();
 const params = new URLSearchParams(location.search);
 const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
 const confirme = params.get('confirme') === '1';
+if (params.get('oubli') === '1') modeOubli(true); // lien « demander un nouveau lien »
+if (params.get('mdp') === '1') {
+  message("Mot de passe modifié ✓ Connectez-vous avec le nouveau.", 'ok');
+  $('#email').value = params.get('email') || '';
+  history.replaceState(null, '', location.pathname);
+}
 const erreurLien = hp.get('error_description') || hp.get('error');
 
 (async () => {

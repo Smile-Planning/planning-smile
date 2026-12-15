@@ -59,6 +59,7 @@ input:focus, select:focus { outline: none; border-color: var(--noir); }
 .bouton.vert { background: var(--vert); color: #fff; border-color: var(--vert); }
 .bouton.rouge { background: var(--rouge); color: #fff; border-color: var(--rouge); }
 .bouton.plein { width: 100%; margin-top: 20px; padding: 13px; font-size: 16px; }
+a.bouton { display: inline-flex; justify-content: center; align-items: center; text-decoration: none; box-sizing: border-box; }
 .bouton:disabled { opacity: .5; cursor: default; }
 .bouton.petit { font-size: 13px; padding: 6px 12px; border-width: 2px; }
 
@@ -84,6 +85,9 @@ input:focus, select:focus { outline: none; border-color: var(--noir); }
 .message.info { background: #fff8e2; color: #8a6d1a; }
 
 .liens { margin-top: 18px; text-align: center; font-size: 14px; }
+.lien-oubli { text-align: right; font-size: 13px; margin: 8px 0 -4px; }
+.lien-oubli a { color: var(--doux); }
+.lien-oubli a:hover { color: var(--noir); }
 
 /* Cases à cocher des centres */
 .centres-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }

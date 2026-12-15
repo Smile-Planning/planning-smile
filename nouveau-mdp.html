@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nouveau mot de passe — Planning Événements</title>
+<link rel="stylesheet" href="acces.css?v=59fbe22b">
+</head>
+<body>
+<div class="barre">
+  <span class="logo logo-marque"></span>
+  <div class="droite"><div class="bascule"></div></div>
+</div>
+
+<div class="centre-page">
+  <!-- Arrivée depuis le lien de l'email « mot de passe oublié » -->
+  <form class="carte" id="form" hidden>
+    <h1>Nouveau mot de passe</h1>
+    <p class="sous" id="pour">Choisissez votre nouveau mot de passe.</p>
+
+    <label for="mdp">Nouveau mot de passe (min. 6 caractères)</label>
+    <div class="champ-mdp">
+      <input type="password" id="mdp" required minlength="6" autocomplete="new-password" placeholder="••••••••">
+      <button type="button" class="oeil" data-cible="mdp" aria-label="Afficher le mot de passe"></button>
+    </div>
+    <div class="force"><div id="force-barre"></div></div>
+    <div class="force-txt" id="force-txt"></div>
+
+    <label for="mdp2">Confirmer le mot de passe</label>
+    <div class="champ-mdp">
+      <input type="password" id="mdp2" required autocomplete="new-password" placeholder="••••••••">
+      <button type="button" class="oeil" data-cible="mdp2" aria-label="Afficher le mot de passe"></button>
+    </div>
+    <div class="force-txt" id="match-txt"></div>
+
+    <button class="bouton primaire plein" id="btn" type="submit">Enregistrer le mot de passe</button>
+    <div id="msg"></div>
+  </form>
+
+  <!-- Lien expiré, déjà utilisé ou ouvert sans passer par l'email -->
+  <div class="carte" id="invalide" hidden>
+    <h1>Lien expiré</h1>
+    <p class="sous" id="invalide-txt">Ce lien de réinitialisation a expiré ou a déjà servi.</p>
+    <a class="bouton primaire plein" href="connexion.html?oubli=1">Recevoir un nouveau lien</a>
+    <div class="liens"><a href="connexion.html">← Retour à la connexion</a></div>
+  </div>
+
+  <div class="carte" id="attente"><p class="sous" style="margin:0">Vérification du lien…</p></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="acces.js?v=59fbe22b"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+function message(txt, type) { $('#msg').innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
+
+activerOeils();
+activerBascule();
+activerJaugeMdp();
+for (const id of ['#mdp', '#mdp2']) $(id).addEventListener('input', () => message('', '')); // efface l'erreur dès qu'on corrige
+
+// Le lien de l'email arrive ici avec une session de récupération dans l'adresse
+// (#access_token…&type=recovery), que Supabase lit tout seul ; ou avec une erreur
+// (#error=…&error_code=otp_expired) si le lien a expiré ou a déjà servi.
+const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+const erreurLien = hp.get('error_code') || hp.get('error');
+
+function afficher(id) {
+  for (const x of ['form', 'invalide', 'attente']) $('#' + x).hidden = x !== id;
+}
+
+(async () => {
+  if (erreurLien) {
+    if (erreurLien !== 'otp_expired') {
+      $('#invalide-txt').textContent = "Ce lien de réinitialisation n'est pas valable (" +
+        decodeURIComponent(hp.get('error_description') || erreurLien).replace(/\+/g, ' ') + ").";
+    }
+    afficher('invalide');
+    history.replaceState(null, '', location.pathname);
+    return;
+  }
+  const { data } = await sb.auth.getSession();
+  history.replaceState(null, '', location.pathname); // retire le jeton de l'adresse
+  if (!data.session) { $('#invalide-txt').textContent = "Ouvrez cette page depuis le lien reçu par email."; afficher('invalide'); return; }
+  if (data.session.user && data.session.user.email) {
+    $('#pour').textContent = 'Choisissez le nouveau mot de passe de ' + data.session.user.email + '.';
+  }
+  afficher('form');
+  $('#mdp').focus();
+})();
+
+$('#form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const mdp = $('#mdp').value;
+  if (mdp !== $('#mdp2').value) { message('Les deux mots de passe ne correspondent pas.', 'erreur'); return; }
+  if (mdp.length < 6) { message('Le mot de passe doit faire au moins 6 caractères.', 'erreur'); return; }
+  $('#btn').disabled = true; message('', '');
+  const { data, error } = await sb.auth.updateUser({ password: mdp });
+  if (error) {
+    const m = error.message || '';
+    const txt = /different|same/i.test(m) ? "Choisissez un mot de passe différent de l'ancien."
+      : /weak|short|characters/i.test(m) ? 'Mot de passe trop faible : allongez-le ou ajoutez chiffres et symboles.'
+      : /session|expired|jwt/i.test(m) ? 'La session a expiré : demandez un nouveau lien.'
+      : 'Impossible de changer le mot de passe (' + m + ').';
+    message(txt, 'erreur');
+    $('#btn').disabled = false;
+    return;
+  }
+  // On repart d'une session propre : connexion avec le nouveau mot de passe.
+  const email = (data && data.user && data.user.email) || '';
+  await sb.auth.signOut();
+  location.href = 'connexion.html?mdp=1&email=' + encodeURIComponent(email);
+});
+</script>
+</body>
+</html>
