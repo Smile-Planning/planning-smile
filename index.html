@@ -198,7 +198,7 @@ table.salles tr.et-debut-zone td{border-top:2px solid var(--noir)}
 
 <footer>
   Planning Événements · tout le calcul se fait sur votre ordinateur, dans le navigateur.
-  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-15 (775d71da70)</span>
+  <span class="build" title="Version en ligne — à comparer en cas de doute sur une mise à jour">· version 2026-12-15 (21856c1250)</span>
 </footer>
 
 <!-- Éditeur « Centres et salles » -->
@@ -263,7 +263,7 @@ table.salles tr.et-debut-zone td{border-top:2px solid var(--noir)}
 <input type="file" id="fichier" accept=".pdf,.csv,.xlsx,.tsv,.txt" class="cache">
 <script src="wasm_exec.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="acces.js?v=59fbe22b"></script>
+<script src="acces.js?v=c9557165"></script>
 <script>
 const $ = s => document.querySelector(s);
 let pret = false, dernier = null; // dernier = {nom, octets}
@@ -271,7 +271,7 @@ let pret = false, dernier = null; // dernier = {nom, octets}
 // Mise à jour automatique : GitHub Pages garde cette page 10 min en cache. À l'ouverture,
 // si une version plus récente est en ligne, on recharge une fois (adresse neuve = sans
 // cache). Uniquement avant tout import, pour ne jamais perdre un planning en cours.
-const VERSION_SITE = '2026-12-15 (775d71da70)';
+const VERSION_SITE = '2026-12-15 (21856c1250)';
 (async () => {
   try {
     const ici = (VERSION_SITE.match(/\(([0-9a-f]+)\)/) || [])[1];
@@ -321,7 +321,7 @@ function erreur(msg){ const e=$('#erreur'); e.textContent = msg; montrer(e, !!ms
 // (planning.<empreinte>.wasm.gz) : le fichier peut alors être mis en cache
 // « pour toujours » (visites suivantes instantanées), et une nouvelle version
 // change l'empreinte, donc l'URL, ce qui force un rechargement propre.
-const WASM_FICHIER = 'planning.775d71da70.wasm.gz';
+const WASM_FICHIER = 'planning.21856c1250.wasm.gz';
 
 // Charge et instancie le module WebAssembly. La version gzip est décompressée
 // dans le navigateur et compilée en flux (instantiateStreaming) : la compilation

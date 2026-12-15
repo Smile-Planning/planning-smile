@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connexion — Planning Événements</title>
-<link rel="stylesheet" href="acces.css?v=59fbe22b">
+<link rel="stylesheet" href="acces.css?v=c9557165">
 </head>
-<body>
+<body class="avec-video">
+<div class="fond-video" aria-hidden="true">
+  <video id="video-fond" muted loop playsinline autoplay preload="auto"></video>
+  <div class="voile-video"></div>
+</div>
 <div class="barre">
   <span class="logo logo-marque"></span>
   <div class="droite"><div class="bascule"></div></div>
@@ -51,7 +55,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="acces.js?v=59fbe22b"></script>
+<script src="acces.js?v=c9557165"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 function message(txt, type, cible = '#msg') { $(cible).innerHTML = txt ? `<div class="message ${type}">${txt}</div>` : ''; }
@@ -88,6 +92,38 @@ $('#form-oubli').addEventListener('submit', async (e) => {
 
 activerOeils();
 activerBascule();
+
+// Vidéo de fond : celle des sites smile-world.fr et laser-world-paris.fr, selon la marque.
+// Mouvement réduit demandé ou économie de données : image fixe seulement.
+const VIDEOS = {
+  smile: {
+    src: 'https://cdn.webindiz.fr/smileworldweb-1/originals/smile-world/source/components-enterprise-smileeventlanding/event-static.mp4',
+    image: 'https://cdn.webindiz.fr/smileworldweb-1/variants/smile-world/lcp/smile-world-source-components-chrome-navigation-navigation-static-a46c1f50ff-hero.webp',
+  },
+  laser: {
+    src: 'https://cdn.webindiz.fr/quick_montage_group%20(540p).mp4',
+    image: 'https://cdn.prod.website-files.com/68108d2d733afc34b6c16d14/685ef9cf8fec4e59061d13ef_thumb.jpg',
+  },
+};
+const videoCalme = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
+function videoFond(m) {
+  const v = $('#video-fond'), d = VIDEOS[m] || VIDEOS.smile;
+  if (!v || v.dataset.m === m) return;
+  const premiere = !v.dataset.m;
+  v.dataset.m = m;
+  const poser = () => {
+    v.poster = d.image;
+    if (videoCalme) { v.removeAttribute('src'); v.load(); v.classList.remove('en-change'); return; }
+    v.src = d.src;
+    v.play().catch(() => {});
+  };
+  if (premiere) { poser(); return; }
+  v.classList.add('en-change');            // fondu au changement de marque
+  setTimeout(poser, 300);
+}
+$('#video-fond').addEventListener('loadeddata', (e) => e.target.classList.remove('en-change'));
+document.addEventListener('marque', (e) => videoFond(e.detail));
+videoFond(marqueActuelle());
 
 // Retour depuis l'email de confirmation d'inscription (?confirme=1 ajouté par la
 // page de demande). Supabase confirme l'adresse côté serveur en ouvrant le lien ;

@@ -35,6 +35,15 @@ a { color: var(--bleu); }
   .barre .droite .bouton.petit { padding: 6px 10px; }
 }
 
+/* Vidéo de fond (page de connexion) : celle de smile-world.fr ou de laser-world-paris.fr */
+.fond-video { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #0b0b16; pointer-events: none; }
+.fond-video video { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .35s ease; }
+.fond-video video.en-change { opacity: 0; }
+.voile-video { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 12, 28, .30), rgba(12, 12, 28, .55)); }
+[data-marque="laser"] .voile-video { background: linear-gradient(180deg, rgba(4, 8, 22, .45), rgba(4, 8, 22, .70)); }
+body.avec-video .barre, body.avec-video .centre-page { position: relative; z-index: 1; }
+body.avec-video .carte { box-shadow: 0 22px 70px rgba(0, 0, 0, .40); }
+
 .centre-page { min-height: calc(100vh - 60px); display: flex; align-items: center; justify-content: center; padding: 24px; }
 .carte {
   background: var(--surface); border: 3px solid var(--noir); border-radius: 22px; transition: background .35s, border-color .35s;
